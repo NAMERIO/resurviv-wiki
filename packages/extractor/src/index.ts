@@ -1,15 +1,16 @@
 import fs from "node:fs";
 import path from "node:path";
-import type { WikiData } from "@resurviv-wiki/types";
+import type { Release, WikiData } from "@resurviv-wiki/types";
 import { extractBuildings, reachableTypes } from "./buildings.ts";
 import { copySprite, missingSprites } from "./draw.ts";
-import { GameObjectDefs, gameDir, gameVersion, MapDefs, outDir } from "./game.ts";
-import { extractItems } from "./items.ts";
+import { GameConfig, GameObjectDefs, gameDir, gameVersion, MapDefs, outDir } from "./game.ts";
+import { extractItems, extractPasses, streakEffects } from "./items.ts";
+import { missingSounds } from "./sounds.ts";
 import { titleCase } from "./names.ts";
 import { extractLoot, extractModes, extractObstacles } from "./world.ts";
 
 console.time("extract");
-for (const dir of ["img", "data"]) fs.rmSync(path.join(outDir, dir), { recursive: true, force: true });
+for (const dir of ["img", "data", "audio"]) fs.rmSync(path.join(outDir, dir), { recursive: true, force: true });
 
 const reachable = new Map(Object.keys(MapDefs).map((map) => [map, reachableTypes(map)]));
 const used = new Set([...reachable.values()].flatMap((set) => [...set]));
@@ -22,10 +23,23 @@ const [items, obstacles, buildings] = await Promise.all([
 ]);
 const modes = extractModes();
 
+const reductions = (slot: string) => [
+    0,
+    ...[1, 2, 3, 4].map((level): number => GameObjectDefs[`${slot}0${level}`].damageReduction),
+];
+
 const data: WikiData = {
     gameVersion,
+    passes: extractPasses(),
+    armor: {
+        vests: reductions("chest"),
+        helmets: reductions("helmet"),
+        helmetBodyShare: 0.3, // Written inline in the game server's Player.damage.
+        headshotChance: GameConfig.player.headshotChance,
+        health: GameConfig.player.health,
+    },
     entries: [...items, ...buildings.entries, ...obstacles, ...modes],
-    aliases: buildings.aliases,
+    aliases: { ...buildings.aliases, ...streakEffects },
 };
 
 const names = new Set<string>();
@@ -57,11 +71,34 @@ for (const weight of [400, 700]) {
     const font = `roboto-condensed-latin-${weight}-normal.woff2`;
     fs.copyFileSync(path.join(pub, "fonts", font), path.join(site, font));
 }
-copySprite("loot-weapon-fists");
+
+// Icons the site's own chrome and home page use.
+for (const sprite of [
+    "logo-surviv", "loot-weapon-m9-dual", "news", "loot-pack-02",
+    "loot-medical-bandage", "loadout-outfit", "face-thinking", "star",
+    "currency-potato-sack", "player-the-hunted",
+]) {
+    copySprite(sprite);
+}
+
+const changelog = fs.readFileSync(path.join(pub, "changelogRec.html"), "utf8");
+const releases: Release[] = [...changelog.matchAll(/^## \[([\d.]+)\] - (.+)$([\s\S]*?)(?=^## |<\/pre>)/gm)].map(
+    ([, version, date, body]) => ({
+        version,
+        date: date.trim(),
+        lines: decodeEntities(body).split("\n").map((line) => line.trim()).filter(Boolean),
+    }),
+);
+fs.writeFileSync(path.join(outDir, "data/changelog.json"), JSON.stringify(releases));
+
+function decodeEntities(text: string) {
+    return text.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+}
 
 const count: Record<string, number> = {};
 for (const entry of data.entries) count[entry.cat] = (count[entry.cat] ?? 0) + 1;
 console.log(count);
 console.log("no image:", data.entries.filter((e) => !e.img).map((e) => e.id).join(" ") || "none");
 console.log("missing sprites:", [...missingSprites].join(" ") || "none");
+console.log("missing sounds:", [...missingSounds].join(" ") || "none");
 console.timeEnd("extract");

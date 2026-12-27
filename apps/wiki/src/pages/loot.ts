@@ -1,5 +1,5 @@
 import type { ModeEntry } from "@resurviv-wiki/types";
-import { find, flattenTier, loadLoot, modeKey, modes, obstaclesWithTier } from "../data.ts";
+import { find, flattenTier, loadLoot, lootModes, modeKey, obstaclesWithTier } from "../data.ts";
 import { html, Raw } from "../html.ts";
 import { inline, percent, section, tierName, tiles, titleCase } from "../ui.ts";
 import { chanceTable } from "./entry.ts";
@@ -14,7 +14,7 @@ export async function lootPage(modeId?: string, tier?: string): Promise<{ title:
             title: "Loot tables",
             body: html`<main class="page">${crumbs("Loot tables")}<h1>Loot tables</h1>
                 <p>Each game mode has its own loot tables. Choose one to see the odds.</p>
-                <ul class="columns">${modes().map((m) => html`<li><a href="#/loot/${modeKey(m)}">${m.name}</a></li>`)}</ul></main>`,
+                <ul class="columns">${lootModes().map((m) => html`<li><a href="#/loot/${modeKey(m)}">${m.name}</a></li>`)}</ul></main>`,
         };
     }
     const table = (await loadLoot())[modeId];

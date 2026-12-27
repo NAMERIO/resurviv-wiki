@@ -2,6 +2,7 @@ import type { InfoRow, LootData, ModeEntry, ObstacleEntry } from "@resurviv-wiki
 import { copySprite, renderIcon } from "./draw.ts";
 import { imgPath, MapDefs, MapObjectDefs, spriteFile } from "./game.ts";
 import { localized, modeName, splitVariant, titleCase, variantSuffixes } from "./names.ts";
+import { extractPrivateModes } from "./privateModes.ts";
 import fs from "node:fs";
 
 const OBSTACLE_GROUPS: [RegExp, string][] = [
@@ -59,7 +60,7 @@ export async function extractObstacles(used: Set<string>): Promise<ObstacleEntry
 }
 
 export function extractModes(): ModeEntry[] {
-    return Object.entries(MapDefs).map(([key, def]): ModeEntry => {
+    const maps = Object.entries(MapDefs).map(([key, def]): ModeEntry => {
         const { gameMode, mapGen, gameConfig, desc } = def;
         const rows: InfoRow[] = [
             ["Max players", String(gameMode.maxPlayers)],
@@ -93,10 +94,14 @@ export function extractModes(): ModeEntry[] {
             name: modeName(key, desc.name),
             img: copySprite(sprite) ?? "",
             info: [{ title: "Match", rows }],
+            map: key,
             spawns: [...spawns],
             randomSpawns: mapGen.randomSpawns.map((r: any) => ({ choose: r.choose, from: r.spawns })),
         };
     });
+    const lobby = extractPrivateModes(maps);
+    const lobbyIds = new Set(lobby.map((m) => m.id));
+    return [...maps.filter((m) => !lobbyIds.has(m.id)), ...lobby];
 }
 
 export function extractLoot(): LootData {

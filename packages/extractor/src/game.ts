@@ -24,6 +24,44 @@ export const MapDefs: Defs = Object.fromEntries(
 );
 export const lootBoxDefs: Defs = (await load("shared/defs/gameObjects/lootBoxDefs.ts")).lootBoxDefs;
 
+const lobby = await load("shared/defs/miniGame.ts");
+const gunGame = await load("shared/deathmatch/gunGame.ts");
+const lobbyServer = await load("server/src/game/privateLobbyMiniGames.ts");
+export const privateLobby = {
+    defs: lobby.PrivateLobbyMiniGameDefs as Defs,
+    settings: lobbyServer as Defs,
+    mapName: lobbyServer.getPrivateLobbyMiniGameMapName as (id: string) => string | undefined,
+    gunGameWeapons: [...gunGame.GunGameWeapons] as string[],
+    gunGameRespawn: gunGame.GunGameRespawnSeconds as number,
+    firstTo: (await load("shared/deathmatch/rounds.ts")).DeathmatchFirstToOptions as number[],
+    lobby: {
+        freeForAll: lobby.FreeForAllLobbyCapacity as number,
+        maxTeams: lobby.MaxDeathmatchTeamCount as number,
+        maxZoneTeams: lobby.MaxZoneDeathmatchTeamCount as number,
+        impostors: lobby.AmongUsImpostorCounts as number[],
+        dominationPoints: MapDefs.capture_the_flag.gameMode.captureTheFlag.dominationLocations.length as number,
+    },
+};
+export const currentPass: string = (await load("shared/defs/gameObjects/passDefs.ts")).CurrentPassType;
+
+export const streaks: Defs = await load("shared/defs/gameObjects/damageStreakDefs.ts");
+
+export const GameConfig: Defs = (await load("shared/gameConfig.ts")).GameConfig;
+
+const anim = await load("client/src/animData.ts");
+type Point = { x: number; y: number };
+/** Where a player's hands are in each pose, relative to the body and facing right. */
+export const handPositions = (pose: string): { left: Point; right: Point } => {
+    const bones = anim.IdlePoses[pose];
+    return { left: bones[anim.Bones.HandL].pivot, right: bones[anim.Bones.HandR].pivot };
+};
+
+const { Sounds } = (await load("client/src/soundDefs.ts")).default as { Sounds: Record<string, Defs> };
+/** Sound name used by defs -> file under `client/public`. */
+export const soundPaths: Record<string, string> = Object.fromEntries(
+    Object.values(Sounds).flatMap((list) => Object.entries(list).map(([name, def]) => [name, def.path])),
+);
+
 const atlas = await load("client/atlas-builder/atlasDefs.ts");
 /** Scale the game's atlas builder bakes into a sprite, by path under `img/`. */
 export const scaledSprites: Record<string, number> = atlas.scaledSprites;

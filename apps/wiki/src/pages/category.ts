@@ -1,5 +1,5 @@
 import type { Category, Entry } from "@resurviv-wiki/types";
-import { CATEGORIES, groupBy, inCategory, RARITIES } from "../data.ts";
+import { CATEGORIES, groupBy, inCategory, PRIVATE_LOBBY, RARITIES } from "../data.ts";
 import { html, Raw } from "../html.ts";
 import { inline, tiles } from "../ui.ts";
 
@@ -21,6 +21,18 @@ function grouped(entries: Entry[]): Raw {
     return html`${[...groupBy(entries, (e) => e.group)].map(
         ([group, list]) => html`<section><h2>${group} <small>${list.length}</small></h2>${tiles(list)}</section>`,
     )}`;
+}
+
+/** One group of a category on its own page, e.g. only the crates. */
+export function groupPage(cat: Category, group: string): Raw | undefined {
+    const entries = inCategory(cat).filter((e) => e.group === group);
+    if (!entries.length) return undefined;
+    const name = CATEGORIES.find((c) => c.id === cat)!.name;
+    const isLobby = group === PRIVATE_LOBBY;
+    return html`<main class="page">
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="#/">Wiki</a> / <a href="#/${cat}">${name}</a> / ${group}</nav>
+        <h1>${isLobby ? "Private Lobby Modes" : group}</h1>
+        <p>${isLobby && "These modes are not in the public game modes. Create a private lobby and invite others to play them. "}${entries.length} pages.</p>${tiles(entries)}</main>`;
 }
 
 export function category(cat: Category): Raw {

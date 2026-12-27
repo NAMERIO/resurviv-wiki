@@ -7,6 +7,7 @@ export type Category =
     | "gear"
     | "ammo"
     | "perks"
+    | "streaks"
     | "roles"
     | "skins"
     | "emotes"
@@ -36,6 +37,116 @@ export interface EntryBase {
     info: InfoGroup[];
 }
 
+export interface Sound {
+    src: string;
+    seconds: number;
+}
+
+/** One sprite of an outfit: the plain image, its colour, and both combined. */
+export interface SkinPart {
+    label: string;
+    raw: string;
+    /** Absent when the part has no colour of its own. */
+    tint?: number;
+    built: string;
+}
+
+export interface SkinDetails {
+    /** The outfit on a player, facing up. */
+    portrait: string;
+    parts: SkinPart[];
+    sound?: Sound;
+    camo: boolean;
+    noDrop: boolean;
+    noDropOnDeath: boolean;
+    obstacle?: string;
+    scale: number;
+}
+
+export interface NamedSound {
+    label: string;
+    /** Absent when the gun has no such sound. */
+    sound?: Sound;
+}
+
+export interface GunImage {
+    label: string;
+    src?: string;
+    tint?: number;
+}
+
+export interface GunBullet {
+    id: string;
+    damage: number;
+    /** Multiplier against obstacles. */
+    obstacleDamage: number;
+    falloff: number;
+    speed: number;
+    range: number;
+    suppressed: boolean;
+    skipCollision: boolean;
+    onHit?: string;
+    tracer: { type: string; width: number; length: number; regular?: number; saturated?: number; chambered?: number };
+}
+
+/** Times are in seconds, spreads in degrees. Pairs are `[normal, with the Firepower perk]`. */
+export interface GunDetails {
+    fireMode: string;
+    ammo: string;
+    ammoSpawn: number;
+    shell?: string;
+    ammoInfinite: boolean;
+    clip: [number, number];
+    reload: [number, number];
+    reloadTime: number;
+    reloadTimeAlt?: number;
+    switchDelay: number;
+    fireDelay: number;
+    burst?: { count: number; delay: number };
+    shotSpread: number;
+    moveSpread: number;
+    bulletCount: number;
+    equipSpeed: number;
+    fireSpeed: number;
+    recoilTime: number;
+    barrelLength: number;
+    headshotMult: number;
+    quality?: number;
+    /** Page of the dual or single version. */
+    dual?: string;
+    single?: string;
+    bullet: GunBullet;
+    explosion?: string;
+    projectile?: string;
+    images: GunImage[];
+    recoil: number;
+    sounds: NamedSound[];
+    soundFalloff?: number;
+    /** Image paths on the game's own site. */
+    links: string[];
+}
+
+/** Damage reductions by armor level, starting with none. */
+export interface ArmorData {
+    vests: number[];
+    helmets: number[];
+    /** Share of a helmet's reduction that applies to body shots. */
+    helmetBodyShare: number;
+    headshotChance: number;
+    health: number;
+}
+
+/** A player in the Basic Outfit with an item in hand or worn, as seen in a match. */
+export interface HeldImage {
+    /** Short name for its tab. */
+    label: string;
+    /** What the player has on. */
+    title: string;
+    src: string;
+    w: number;
+    h: number;
+}
+
 export interface ItemEntry extends EntryBase {
     cat: Exclude<Category, "buildings" | "obstacles" | "modes">;
     /** Owned by accounts, so the page shows a holders list from the game's API. */
@@ -44,6 +155,12 @@ export interface ItemEntry extends EntryBase {
     sources?: string[];
     /** Other entries belonging together, e.g. the skins of a weapon. */
     related?: string[];
+    /** Set for outfits. */
+    skin?: SkinDetails;
+    /** Set for guns (the plain gun first, then each skin), gun skins, helmets, vests and backpacks. */
+    held?: HeldImage[];
+    /** Set for guns. */
+    gun?: GunDetails;
 }
 
 export interface BuildingView {
@@ -83,6 +200,12 @@ export interface ObstacleEntry extends EntryBase {
 
 export interface ModeEntry extends EntryBase {
     cat: "modes";
+    /** Map whose layout and loot it uses. Missing when the host of the lobby picks one. */
+    map?: string;
+    /** How it is played, one paragraph per line. Only for private lobby modes. */
+    about?: string[];
+    /** `[label, item ids]` players start with or work through. */
+    gear?: [label: string, items: string[]][];
     /** `[id, how often]` */
     spawns: [id: string, amount: string][];
     /** Groups where only some of the listed buildings are chosen per game. */
@@ -91,11 +214,40 @@ export interface ModeEntry extends EntryBase {
 
 export type Entry = ItemEntry | BuildingEntry | ObstacleEntry | ModeEntry;
 
+/** One pass reward: an item, GP or both. */
+export interface PassReward {
+    level: number;
+    item?: string;
+    gp?: number;
+}
+
+export interface PassSeason {
+    season: number;
+    current: boolean;
+    normal: PassReward[];
+    premium: PassReward[];
+    premiumPrice?: number;
+    /** GP to unlock every reward of both tracks at once. */
+    unlockAllPrice?: number;
+    /** Repeating reward after the last level. */
+    overflow?: { xp: number; gp: number };
+}
+
 export interface WikiData {
+    /** Newest season first. */
+    passes: PassSeason[];
     gameVersion: string;
     entries: Entry[];
-    /** Any building/variant id -> id of the page that documents it. */
+    armor: ArmorData;
+    /** Id without a page of its own (building variants, streak effects) -> id of the page that documents it. */
     aliases: Record<string, string>;
+}
+
+/** One changelog version. Lines keep their markdown markers (`- `, `### `). */
+export interface Release {
+    version: string;
+    date: string;
+    lines: string[];
 }
 
 /** map key -> tier -> `[item or tier ("" = nothing), count, weight]` */

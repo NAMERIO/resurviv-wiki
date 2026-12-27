@@ -9,6 +9,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@fontsource/roboto": "^6.0.0",
+    "@fontsource/rubik": "^6.0.0",
     "@resurviv-wiki/types": "workspace:*"
   },
   "devDependencies": {

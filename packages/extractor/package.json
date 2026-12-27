@@ -12,6 +12,7 @@
   "devDependencies": {
     "@napi-rs/canvas": "^1.2.1",
     "@types/node": "^26.6.12",
+    "mpg123-decoder": "^1.0.3",
     "sharp": "^0.35.6",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2"

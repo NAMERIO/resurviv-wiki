@@ -18,6 +18,7 @@ export const CATEGORIES: { id: Category; name: string; blurb: string; icon: stri
     { id: "gear", name: "Gear", blurb: "Helmets, vests, packs and scopes", icon: "helmet03" },
     { id: "ammo", name: "Ammo", blurb: "Every ammunition type", icon: "762mm" },
     { id: "perks", name: "Perks", blurb: "What each perk does", icon: "leadership" },
+    { id: "streaks", name: "Streak Perks", blurb: "Pick one in your loadout and deal damage to charge it, then activate it. They do not work in battle royale modes or Gun Game", icon: "streak_rapid_fire" },
     { id: "roles", name: "Roles", blurb: "Special roles and their loadouts", icon: "medic" },
     { id: "obstacles", name: "Obstacles", blurb: "Crates, trees, furniture and drops", icon: "crate_01" },
     { id: "emotes", name: "Emotes", blurb: "The full emote collection", icon: "emote_happyface" },
@@ -68,6 +69,9 @@ export function groupBy<T>(items: T[], key: (item: T) => string): Map<string, T[
 
 export const modeKey = (mode: ModeEntry) => mode.id.slice("mode-".length);
 export const modes = () => inCategory<ModeEntry>("modes");
+export const PRIVATE_LOBBY = "Private Lobby";
+/** Modes with loot tables of their own, rather than another map's or the host's choice. */
+export const lootModes = () => modes().filter((m) => m.map === modeKey(m));
 
 /** Buildings whose contents include any of the given ids. */
 export function buildingsWith(ids: Set<string>): BuildingEntry[] {

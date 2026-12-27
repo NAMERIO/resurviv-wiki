@@ -155,6 +155,20 @@ export function copySprite(sprite: string): string | undefined {
     return out;
 }
 
+/** Renders sprites onto a transparent canvas cropped to them, at a fixed scale. Returns its size. */
+export async function renderCropped(sprites: Sprite[], file: string, scale: number) {
+    const box = mergeBoxes(await Promise.all(sprites.map(spriteBox)));
+    if (!box) return undefined;
+    const w = Math.ceil((box.x1 - box.x0) * scale);
+    const h = Math.ceil((box.y1 - box.y0) * scale);
+    const canvas = createCanvas(w, h);
+    const ctx = canvas.getContext("2d");
+    ctx.scale(scale, scale);
+    ctx.translate(-box.x0, -box.y0);
+    for (const s of sprites) await drawSprite(ctx, s);
+    return { src: await saveWebp(canvas, file, 90), w, h };
+}
+
 /** Renders sprites onto a transparent square, scaled to fit but no larger than `minSpan` allows. */
 export async function renderIcon(sprites: Sprite[], file: string, size = 256, minSpan = 0) {
     const box = mergeBoxes(await Promise.all(sprites.map(spriteBox)));

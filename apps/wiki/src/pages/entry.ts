@@ -1,18 +1,21 @@
-import type { BuildingEntry, BuildingVariant, Entry, ItemEntry, LootData, ModeEntry, ObstacleEntry } from "@resurviv-wiki/types";
-import { buildingsWith, find, flattenTier, groupBy, loadLoot, modeKey, modes, obstaclesWithTier } from "../data.ts";
+import type { BuildingEntry, BuildingVariant, Entry, ItemEntry, LootData, ModeEntry, ObstacleEntry, SkinDetails } from "@resurviv-wiki/types";
+import { buildingsWith, find, flattenTier, groupBy, loadLoot, modeKey, modes, obstaclesWithTier, RARITIES } from "../data.ts";
+import { gunDamage, gunInfobox, gunLinks, gunTabs } from "./gun.ts";
 import { mountHolders } from "../holders.ts";
 import { html, Raw } from "../html.ts";
-import { breadcrumbs, image, infobox, inline, mountPicker, navbox, percent, section, tierName, tiles, titleCase } from "../ui.ts";
+import { player } from "../sound.ts";
+import { breadcrumbs, cell, cells, heldViewer, hexColor, image, infobox, infoRows, inline, mountHeld, mountPicker, navbox, percent, section, tierName, tiles, titleCase, wikiText } from "../ui.ts";
 
 const tierLink = (mode: string, tier: string) =>
     html`<a href="#/loot/${mode}/${encodeURIComponent(tier)}">${tierName(tier)}</a>`;
 
 const range = (min: number, max: number) => (min === max ? String(min) : `${min}–${max}`);
 
-function frame(entry: Entry, box: Raw, body: (Raw | false)[]): Raw {
+function frame(entry: Entry, box: Raw, body: (Raw | false)[], tabs: Raw | false = false): Raw {
     return html`<main class="page">
         ${breadcrumbs(entry)}
         <h1>${entry.name}</h1>
+        ${tabs}
         <article class="article">${box}
             ${entry.lore && html`<blockquote>${entry.lore}</blockquote>`}
             ${body}
@@ -33,21 +36,53 @@ const NOUNS: Record<ItemEntry["cat"], string> = {
     gear: "a piece of gear",
     ammo: "an ammunition type",
     perks: "a perk",
+    streaks: "a streak perk",
     roles: "a special role",
     skins: "an outfit",
     emotes: "an emote",
     cosmetics: "a cosmetic",
 };
 
+/** Every image and colour an outfit is made of, laid out like the surviv.io wiki did. */
+function skinInfobox(entry: ItemEntry, skin: SkinDetails): Raw {
+    const yes = (value: boolean) => (value ? "Yes" : "No");
+    const img = (src: string) => html`<img src="./${src}" alt="" width="48" height="48" loading="lazy" />`;
+    const color = (tint: number | undefined) => {
+        if (tint === undefined) return "Same as skin";
+        const hex = hexColor(tint);
+        return html`${tint}<br />${hex} <i class="swatch" style="background:${hex}"></i>`;
+    };
+    const parts = skin.parts.map((p) => cells(cell(`${p.label} Image`, img(p.raw)), cell(`${p.label} Color`, color(p.tint)), cell(`Constructed ${p.label} Image`, img(p.built), "The image with its color applied, as seen in the game")));
+    const accessory = skin.parts.some((p) => p.label === "Accessory");
+    return html`<aside class="infobox skinbox ${entry.rarity === undefined ? "" : `r${entry.rarity}`}">
+        <h2>${entry.name}</h2>
+        <img class="portrait" src="./${skin.portrait}" alt="${entry.name}" width="260" height="260" />
+        <p class="caption">${entry.name} equipped on player</p>
+        ${cells(cell("Internal ID", entry.id))}
+        ${cells(cell("Lore", entry.lore ? `“${entry.lore}”` : "None"), cell("Rarity", entry.rarity === undefined ? "None" : html`<b class="rarity-name">${RARITIES[entry.rarity]}</b>`))}
+        ${parts}
+        ${!accessory && cells(cell("Accessory Image", "None"), cell("Accessory Color", "None"), cell("Constructed Accessory Image", "None"))}
+        ${cells(cell("Pickup Sound", skin.sound ? player(skin.sound, `${entry.name}: Pickup Sound`) : "None"))}
+        ${cells(cell("Camo?", yes(skin.camo), "Whether the outfit disguises the player as part of the map"), cell("No Drop?", yes(skin.noDrop), "Whether the outfit can never be dropped"), cell("No Drop On Death?", yes(skin.noDropOnDeath), "Whether the outfit stays off the ground when its wearer dies"))}
+        ${cells(cell("Obstacle Type", skin.obstacle ? html`${wikiText(`[[${skin.obstacle}]]`)}` : "None"), cell("Body Scale", `${skin.scale}x`))}
+        ${entry.info.map((g) => html`<h3>${g.title}</h3><dl>${infoRows(g.rows)}</dl>`)}
+    </aside>`;
+}
+
 function item(entry: ItemEntry): Raw {
     const intro = html`<p><b>${entry.name}</b> is ${NOUNS[entry.cat]} in Resurviv.</p>`;
-    return frame(entry, infobox(entry, picture(entry), entry.info), [
+    const { skin, gun } = entry;
+    const box = skin ? skinInfobox(entry, skin) : gun ? gunInfobox(entry, gun) : infobox(entry, html`${picture(entry)}${entry.held && heldViewer(entry, entry.held)}`, entry.info);
+    return frame(entry, box, [
         intro,
+        entry.cat === "streaks" && html`<p>Pick it in your loadout, then deal damage to charge it. When it is ready, activate it by clicking its icon, or with a key you set in the game's settings. See all <a href="#/streaks">streak perks</a>.</p>`,
         section("How to get it", entry.sources && html`<ul>${entry.sources.map((s) => html`<li>${s}</li>`)}</ul>`),
-        section("Related", entry.related && tiles(entry.related.map(find).filter((e) => e !== undefined))),
+        section(gun ? "Skins" : "Related", entry.related && tiles(entry.related.map(find).filter((e) => e !== undefined))),
         html`<div data-loot></div>`,
+        ...(gun ? gunDamage(gun) : []),
+        gun ? gunLinks(gun) : false,
         entry.ownable ? html`<section id="holders"><h2>Holders</h2><div data-holders></div></section>` : false,
-    ]);
+    ], gun ? gunTabs(entry, gun) : false);
 }
 
 function itemLoot(loot: LootData, id: string) {
@@ -65,6 +100,7 @@ function itemLoot(loot: LootData, id: string) {
 async function mountItem(root: HTMLElement, entry: ItemEntry) {
     const holders = root.querySelector<HTMLElement>("[data-holders]");
     if (holders) mountHolders(holders, entry.id);
+    mountHeld(root);
 
     const slot = root.querySelector<HTMLElement>("[data-loot]")!;
     const perMode = itemLoot(await loadLoot(), entry.id);
@@ -225,6 +261,14 @@ export function chanceTable(chances: Map<string, number>): Raw {
 
 // ---- Modes -----------------------------------------------------------------
 
+function privateIntro(entry: ModeEntry): Raw {
+    const map = entry.map ? find(`mode-${entry.map}`) : undefined;
+    return html`<p><b>${entry.name}</b> is a <a href="#/group/modes/${encodeURIComponent(entry.group)}">private lobby</a> mode. It is not in the public game modes, so create a private lobby to play it.
+        ${!map ? "The host picks the map."
+        : map === entry ? html`See its <a href="#/loot/${entry.map!}">loot tables</a>.`
+        : html`It is played on the ${inline(map)} map.`}</p>`;
+}
+
 function mode(entry: ModeEntry): Raw {
     const known = (ids: string[]) => ids.map(find).filter((e) => e !== undefined);
     const rows = entry.spawns
@@ -236,8 +280,10 @@ function mode(entry: ModeEntry): Raw {
     const obstacles = rows.filter((r) => r.entry.cat === "obstacles");
     const random = entry.randomSpawns.filter((r) => known(r.from).length);
     return frame(entry, infobox(entry, picture(entry), entry.info), [
-        html`<p><b>${entry.name}</b> is a ${entry.group.toLowerCase()} game mode.
+        entry.about ? privateIntro(entry) : html`<p><b>${entry.name}</b> is a ${entry.group.toLowerCase()} game mode.
             See its <a href="#/loot/${modeKey(entry)}">loot tables</a>.</p>`,
+        !!entry.about && section("How it works", html`${entry.about.map((text) => html`<p>${text}</p>`)}`),
+        !!entry.gear && section("Gear", html`${entry.gear.map(([label, ids]) => html`<h3>${label}</h3>${tiles(known(ids))}`)}`),
         section("Buildings", buildings.length > 0 && table(buildings)),
         section("Random buildings", random.length > 0 && html`<ul>${random.map(
             (r) => html`<li>${r.choose} of: ${known(r.from).map(inline)}</li>`,

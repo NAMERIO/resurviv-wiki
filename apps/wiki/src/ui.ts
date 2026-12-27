@@ -1,4 +1,4 @@
-import type { Entry, InfoGroup, InfoRow } from "@resurviv-wiki/types";
+import type { Entry, HeldImage, InfoGroup, InfoRow } from "@resurviv-wiki/types";
 import { categoryName, find, groupBy, inCategory, modes, modeKey, RARITIES } from "./data.ts";
 import { html, Raw } from "./html.ts";
 
@@ -33,7 +33,7 @@ export const image = (entry: Entry, size: number) =>
 export const rarityClass = (entry: Entry) => (entry.rarity === undefined ? "" : `r${entry.rarity}`);
 
 export function tile(entry: Entry): Raw {
-    return html`<a class="tile ${rarityClass(entry)} ${entry.cat === "buildings" ? "wide" : ""}" href="${href(entry)}">
+    return html`<a class="tile ${rarityClass(entry)} ${entry.cat === "buildings" ? "wide-tile" : ""}" href="${href(entry)}">
         <span class="tile-img">${image(entry, 96)}</span>
         <span class="tile-name">${entry.name}</span>
     </a>`;
@@ -44,6 +44,47 @@ export const tiles = (entries: Entry[]) => html`<div class="tiles">${entries.map
 /** Icon plus linked name, for table cells. */
 export const inline = (entry: Entry) =>
     html`<a class="inline" href="${href(entry)}">${image(entry, 28)}<span>${entry.name}</span></a>`;
+
+/** A label above its value, for the stacked infoboxes. */
+export const cell = (label: string, value: Raw | string | number, hint = "") =>
+    html`<div><dt>${hint ? html`<abbr title="${hint}">${label}</abbr>` : label}</dt><dd>${value}</dd></div>`;
+
+/** One row of cells of equal width. */
+export const cells = (...items: Raw[]) =>
+    html`<dl class="cells" style="--n:${items.length}">${items}</dl>`;
+
+export const hexColor = (color: number) => `#${color.toString(16).padStart(6, "0").toUpperCase()}`;
+
+/** A hex code on its own color, with text dark or light enough to read. */
+export function swatchHex(color: number): Raw {
+    const luma = 0.299 * (color >> 16) + 0.587 * ((color >> 8) & 255) + 0.114 * (color & 255);
+    return html`<span class="hex" style="background:${hexColor(color)};color:${luma > 140 ? "#000" : "#fff"}">${hexColor(color)}</span>`;
+}
+
+/** A player holding or wearing the item, with a tab for each version of it. */
+export function heldViewer(entry: Entry, held: HeldImage[]): Raw {
+    const verb = entry.cat === "gear" ? "worn" : "held";
+    return html`<div class="held">
+        ${held.length > 1 && html`<div class="tabs" role="tablist" aria-label="Versions">${held.map(
+            (h, i) => html`<button type="button" role="tab" aria-selected="${i === 0 ? "true" : "false"}" data-held="${i}">${h.label}</button>`,
+        )}</div>`}
+        ${held.map((h, i) => html`<div data-held-panel="${i}" ${i > 0 && html`hidden`}>
+            <div class="held-img"><img src="./${h.src}" width="${Math.round(h.w / 1.46)}" height="${Math.round(h.h / 1.46)}" alt="${h.title} ${verb} by a player in the Basic Outfit" /></div>
+            <p class="caption">${h.title} ${verb} by a player</p></div>`)}
+    </div>`;
+}
+
+export function mountHeld(root: HTMLElement) {
+    const tabs = [...root.querySelectorAll<HTMLElement>("[data-held]")];
+    for (const tab of tabs) {
+        tab.addEventListener("click", () => {
+            for (const t of tabs) t.ariaSelected = String(t === tab);
+            root.querySelectorAll<HTMLElement>("[data-held-panel]").forEach((panel) => {
+                panel.hidden = panel.dataset.heldPanel !== tab.dataset.held;
+            });
+        });
+    }
+}
 
 export const infoRows = (rows: InfoRow[]) =>
     rows.map(([label, value]) => html`<div class="row"><dt>${label}</dt><dd>${wikiText(value)}</dd></div>`);
@@ -81,6 +122,10 @@ export function navbox(entry: Entry): Raw | false {
         )}</p>
     </details>`;
 }
+
+/** A home page panel: pale frame, heading and content. */
+export const panel = (title: string, body: Raw) =>
+    html`<section class="panel"><h2>${title}</h2>${body}</section>`;
 
 const MODE_STORAGE = "wiki-mode";
 

@@ -1,7 +1,10 @@
 import type { ItemHoldersResponse } from "@resurviv-wiki/types";
 import { html, Raw } from "./html.ts";
 
-const GAME_URL = (import.meta.env.VITE_GAME_URL ?? "https://resurviv.biz").replace(/\/$/, "");
+export const GAME_URL = (import.meta.env.VITE_GAME_URL ?? "https://resurviv.biz").replace(/\/$/, "");
+export const DISCORD_URL = "https://discord.gg/Tm2Rmp9aFR";
+export const YOUTUBE_URL = "https://www.youtube.com/@namerio1?sub_confirmation=1";
+export const TRAPRUSH_URL = "https://traprush.io";
 const PAGE = 50;
 
 export const statsUrl = (slug: string) => `${GAME_URL}/stats/?slug=${encodeURIComponent(slug)}`;
