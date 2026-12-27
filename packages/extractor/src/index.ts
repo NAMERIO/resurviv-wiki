@@ -1,0 +1,67 @@
+import fs from "node:fs";
+import path from "node:path";
+import type { WikiData } from "@resurviv-wiki/types";
+import { extractBuildings, reachableTypes } from "./buildings.ts";
+import { copySprite, missingSprites } from "./draw.ts";
+import { GameObjectDefs, gameDir, gameVersion, MapDefs, outDir } from "./game.ts";
+import { extractItems } from "./items.ts";
+import { titleCase } from "./names.ts";
+import { extractLoot, extractModes, extractObstacles } from "./world.ts";
+
+console.time("extract");
+for (const dir of ["img", "data"]) fs.rmSync(path.join(outDir, dir), { recursive: true, force: true });
+
+const reachable = new Map(Object.keys(MapDefs).map((map) => [map, reachableTypes(map)]));
+const used = new Set([...reachable.values()].flatMap((set) => [...set]));
+for (const def of Object.values(GameObjectDefs)) if (def.obstacleType) used.add(def.obstacleType);
+
+const [items, obstacles, buildings] = await Promise.all([
+    extractItems(),
+    extractObstacles(used),
+    extractBuildings(reachable),
+]);
+const modes = extractModes();
+
+const data: WikiData = {
+    gameVersion,
+    entries: [...items, ...buildings.entries, ...obstacles, ...modes],
+    aliases: buildings.aliases,
+};
+
+const names = new Set<string>();
+for (const entry of data.entries) {
+    if (names.has(`${entry.cat}/${entry.name}`)) {
+        entry.name += ` (${titleCase(entry.id.replace(/^(outfit|emote_)/, ""))})`;
+    }
+    names.add(`${entry.cat}/${entry.name}`);
+}
+
+const seen = new Set<string>();
+for (const entry of data.entries) {
+    if (seen.has(entry.id)) throw new Error(`Duplicate page id: ${entry.id}`);
+    seen.add(entry.id);
+}
+
+fs.mkdirSync(path.join(outDir, "data"), { recursive: true });
+fs.writeFileSync(path.join(outDir, "data/wiki.json"), JSON.stringify(data));
+fs.writeFileSync(path.join(outDir, "data/loot.json"), JSON.stringify(extractLoot()));
+
+const site = path.join(outDir, "img/site");
+fs.mkdirSync(site, { recursive: true });
+const pub = path.join(gameDir, "client/public");
+fs.copyFileSync(path.join(pub, "img/resurviv_logo_full.png"), path.join(site, "logo.png"));
+fs.copyFileSync(path.join(pub, "img/main_splash.png"), path.join(site, "splash.png"));
+fs.copyFileSync(path.join(pub, "favicon.ico"), path.join(outDir, "favicon.ico"));
+fs.copyFileSync(path.join(pub, "attribution.txt"), path.join(outDir, "attribution.txt"));
+for (const weight of [400, 700]) {
+    const font = `roboto-condensed-latin-${weight}-normal.woff2`;
+    fs.copyFileSync(path.join(pub, "fonts", font), path.join(site, font));
+}
+copySprite("loot-weapon-fists");
+
+const count: Record<string, number> = {};
+for (const entry of data.entries) count[entry.cat] = (count[entry.cat] ?? 0) + 1;
+console.log(count);
+console.log("no image:", data.entries.filter((e) => !e.img).map((e) => e.id).join(" ") || "none");
+console.log("missing sprites:", [...missingSprites].join(" ") || "none");
+console.timeEnd("extract");

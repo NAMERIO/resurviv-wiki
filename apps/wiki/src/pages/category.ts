@@ -1,0 +1,87 @@
+import type { Category, Entry } from "@resurviv-wiki/types";
+import { CATEGORIES, groupBy, inCategory, RARITIES } from "../data.ts";
+import { html, Raw } from "../html.ts";
+import { inline, tiles } from "../ui.ts";
+
+const COLUMNS = ["Damage", "Max damage per second", "Magazine", "Fire delay", "Reload time", "Spread (still)", "Range"];
+
+const stat = (entry: Entry, label: string) =>
+    entry.info.flatMap((g) => g.rows).find(([name]) => name === label)?.[1] ?? "";
+
+function gunTable(guns: Entry[]): Raw {
+    return html`<section><h2>Compare guns</h2><p class="note">Select a column to sort by it.</p>
+        <div class="scroll"><table class="sortable">
+        <thead><tr><th><button type="button">Gun</button></th>${COLUMNS.map((c) => html`<th class="num"><button type="button">${c}</button></th>`)}</tr></thead>
+        <tbody>${guns.map((g) => html`<tr><td>${inline(g)}</td>${COLUMNS.map((c) => html`<td class="num">${stat(g, c)}</td>`)}</tr>`)}</tbody>
+        </table></div></section>`;
+}
+
+function grouped(entries: Entry[]): Raw {
+    if (!entries.length) return html`<p class="note">Nothing matches these filters.</p>`;
+    return html`${[...groupBy(entries, (e) => e.group)].map(
+        ([group, list]) => html`<section><h2>${group} <small>${list.length}</small></h2>${tiles(list)}</section>`,
+    )}`;
+}
+
+export function category(cat: Category): Raw {
+    const info = CATEGORIES.find((c) => c.id === cat)!;
+    const entries = inCategory(cat);
+    const rarities = [...new Set(entries.map((e) => e.rarity))].filter((r) => r !== undefined).sort();
+    return html`<main class="page">
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="#/">Wiki</a> / ${info.name}</nav>
+        <h1>${info.name}</h1>
+        <p>${info.blurb}. ${entries.length} pages.</p>
+        <div class="filters">
+            <label>Filter <input type="search" data-filter placeholder="Type a name" /></label>
+            ${rarities.length > 1 && html`<label>Rarity <select data-rarity><option value="">Any</option>
+                ${rarities.map((r) => html`<option value="${r}">${RARITIES[r]}</option>`)}</select></label>`}
+            ${cat === "modes" && html`<a href="#/loot">Loot tables</a>`}
+        </div>
+        <div data-results>${grouped(entries)}</div>
+        ${cat === "guns" && gunTable(entries)}
+    </main>`;
+}
+
+export function mountCategory(root: HTMLElement, cat: Category) {
+    const entries = inCategory(cat);
+    const input = root.querySelector<HTMLInputElement>("[data-filter]")!;
+    const rarity = root.querySelector<HTMLSelectElement>("[data-rarity]");
+    const results = root.querySelector<HTMLElement>("[data-results]")!;
+    const update = () => {
+        const query = input.value.trim().toLowerCase();
+        results.innerHTML = grouped(
+            entries.filter(
+                (e) =>
+                    e.name.toLowerCase().includes(query) &&
+                    (!rarity?.value || String(e.rarity) === rarity.value),
+            ),
+        ).value;
+    };
+    input.addEventListener("input", update);
+    rarity?.addEventListener("change", update);
+
+    const table = root.querySelector<HTMLTableElement>(".sortable");
+    table?.querySelectorAll("th").forEach((th, column) => {
+        th.addEventListener("click", () => {
+            const descending = th.ariaSort !== "descending";
+            table.querySelectorAll("th").forEach((other) => (other.ariaSort = null));
+            th.ariaSort = descending ? "descending" : "ascending";
+            const body = table.tBodies[0];
+            const key = (tr: HTMLTableRowElement) => tr.cells[column].textContent!.trim();
+            const value = (text: string) => {
+                const [a, b = "1"] = text.split("×");
+                return parseFloat(a) * parseFloat(b);
+            };
+            const rows = [...body.rows].sort((x, y) => {
+                const a = key(x);
+                const b = key(y);
+                if (column === 0) return descending ? a.localeCompare(b) : b.localeCompare(a);
+                // Guns without the stat stay at the end in both directions.
+                const [p, q] = [value(a), value(b)];
+                if (Number.isNaN(p) || Number.isNaN(q)) return Number(Number.isNaN(p)) - Number(Number.isNaN(q));
+                return descending ? q - p : p - q;
+            });
+            body.append(...rows);
+        });
+    });
+}
