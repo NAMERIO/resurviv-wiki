@@ -16,9 +16,21 @@ function gunTable(guns: Entry[]): Raw {
         </table></div></section>`;
 }
 
+const section = (entry: Entry) => {
+    if (entry.cat !== "skins" || entry.group === "Disguises") return entry.group;
+    return entry.rarity === undefined ? "No rarity" : RARITIES[entry.rarity];
+};
+
+function listed(cat: Category): Entry[] {
+    const entries = inCategory(cat);
+    if (cat !== "skins") return entries;
+    const rank = (e: Entry) => (e.group === "Disguises" ? -2 : (e.rarity ?? -1));
+    return entries.sort((a, b) => rank(b) - rank(a) || a.name.localeCompare(b.name, "en"));
+}
+
 function grouped(entries: Entry[]): Raw {
     if (!entries.length) return html`<p class="note">Nothing matches these filters.</p>`;
-    return html`${[...groupBy(entries, (e) => e.group)].map(
+    return html`${[...groupBy(entries, section)].map(
         ([group, list]) => html`<section><h2>${group} <small>${list.length}</small></h2>${tiles(list)}</section>`,
     )}`;
 }
@@ -49,7 +61,7 @@ export function category(cat: Category): Raw {
             </div></section>
         </main>`;
     }
-    const entries = inCategory(cat);
+    const entries = listed(cat);
     const rarities = [...new Set(entries.map((e) => e.rarity))].filter((r) => r !== undefined).sort();
     return html`<main class="page">
         ${crumbs(cat)}
@@ -68,7 +80,7 @@ export function category(cat: Category): Raw {
 
 export function mountCategory(root: HTMLElement, cat: Category) {
     if (cat === "cosmetics") return;
-    const entries = inCategory(cat);
+    const entries = listed(cat);
     const input = root.querySelector<HTMLInputElement>("[data-filter]")!;
     const rarity = root.querySelector<HTMLSelectElement>("[data-rarity]");
     const results = root.querySelector<HTMLElement>("[data-results]")!;
