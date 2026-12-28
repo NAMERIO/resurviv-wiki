@@ -1,3 +1,4 @@
+export const SHOW_VISITS: boolean = false;
 const COUNTER = "https://namerio.goatcounter.com";
 
 export function countVisit() {

@@ -7,7 +7,7 @@ import { pageTitle, pathParts, resolvePage, search, searchUrl } from "./page.ts"
 import { mountSounds, stopSound } from "./sound.ts";
 import { mountSources } from "./sources.ts";
 import { href, image } from "./ui.ts";
-import { countVisit, totalVisits } from "./visits.ts";
+import { countVisit, SHOW_VISITS, totalVisits } from "./visits.ts";
 
 const main = document.getElementById("main")!;
 
@@ -36,7 +36,7 @@ function renderChrome() {
         if (!root.childElementCount) root.innerHTML = content().value;
     }
     const visits = document.querySelector<HTMLElement>("[data-visits]")!;
-    totalVisits()
+    if (SHOW_VISITS) totalVisits()
         .then((total) => {
             if (!total) return;
             visits.innerHTML = html`<b>${total.toLocaleString()}</b> ${total === 1 ? "visit" : "visits"}`.value;
@@ -64,7 +64,6 @@ function renderChrome() {
         if (!form.contains(event.relatedTarget as Node | null)) close();
     });
     form.addEventListener("keydown", (event) => event.key === "Escape" && close());
-    // Keeps focus in the form while a suggestion is pressed, so its click still lands.
     box.addEventListener("mousedown", (event) => event.preventDefault());
     document.addEventListener("click", (event) => {
         document.querySelectorAll<HTMLDetailsElement>(".menu details[open]").forEach((menu) => {
@@ -88,7 +87,6 @@ async function route() {
     const page = await resolvePage(pathname, new URLSearchParams(query));
     if (current !== navigation) return;
 
-    // A built page is already in the document when it opens. Showing it again would make it flicker.
     const isBuilt = main.dataset.built !== undefined && samePage(main.dataset.built, pathname) && !new URLSearchParams(query).has("q");
     delete main.dataset.built;
     stopSound();
@@ -141,7 +139,6 @@ function mountRouter() {
     });
 }
 
-// Links that leave the wiki open in a new tab. Set on click so it also covers content added later.
 document.addEventListener(
     "click",
     (event) => {
