@@ -1,10 +1,10 @@
 import type { PassReward, Release } from "@resurviv-wiki/types";
-import { find, wiki } from "../data.ts";
+import { find, groupUrl, loadJson, wiki } from "../data.ts";
 import { html, Raw } from "../html.ts";
 import { tile } from "../ui.ts";
 
 const crumbs = (name: string) =>
-    html`<nav class="crumbs" aria-label="Breadcrumb"><a href="#/">Wiki</a> / ${name}</nav>`;
+    html`<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Wiki</a> / ${name}</nav>`;
 
 /** The game's default bindings, from client/src/inputBinds.ts. */
 const CONTROLS: [string, [string, string][]][] = [
@@ -18,9 +18,9 @@ export function howToPlay(): Raw {
     return html`<main class="page">${crumbs("How to Play")}<h1>How to Play</h1>
         <p>You land with your fists and nothing else. Find a weapon, gear up and be the last one standing.</p>
         <section><h2>Basics</h2><ul>
-            <li>Break <a href="#/group/obstacles/${encodeURIComponent("Crates & Containers")}">crates</a> and search <a href="#/buildings">buildings</a> for loot.</li>
-            <li>Wear a helmet and vest from the <a href="#/gear">equipment</a> page to take less damage.</li>
-            <li>Heal with bandages and med kits, and use soda or pills for adrenaline. See <a href="#/healing">consumables</a>.</li>
+            <li>Break <a href="${groupUrl("obstacles", "Crates & Containers")}">crates</a> and search <a href="/buildings/">buildings</a> for loot.</li>
+            <li>Wear a helmet and vest from the <a href="/gear/">equipment</a> page to take less damage.</li>
+            <li>Heal with bandages and med kits, and use soda or pills for adrenaline. See <a href="/healing/">consumables</a>.</li>
             <li>Stay out of the red zone. It shrinks and hurts more as the match goes on.</li>
             <li>Listen for planes: airdrops carry some of the best loot.</li>
         </ul></section>
@@ -33,10 +33,9 @@ export function howToPlay(): Raw {
 
 function rewardCell(reward: PassReward | undefined): Raw {
     const entry = reward?.item ? find(reward.item) : undefined;
-    return html`<td>${entry && tile(entry)}${reward?.gp && html`<div class="tile"><span class="tile-img"><img src="./img/game/currency-potato-sack.svg" alt="" loading="lazy" /></span><span class="tile-name">${reward.gp} GP</span></div>`}</td>`;
+    return html`<td>${entry && tile(entry)}${reward?.gp && html`<div class="tile"><span class="tile-img"><img src="/img/game/currency-potato-sack.svg" alt="" loading="lazy" /></span><span class="tile-name">${reward.gp} GP</span></div>`}</td>`;
 }
 
-/** One season's rewards laid out like the pass in the game. Returns undefined for an unknown season. */
 export function pass(number?: string): Raw | undefined {
     const season = number ? wiki.passes.find((p) => String(p.season) === number) : wiki.passes[0];
     if (!season) return undefined;
@@ -47,7 +46,7 @@ export function pass(number?: string): Raw | undefined {
     return html`<main class="page">${crumbs("Survivr Pass")}<h1>Survivr Pass</h1>
         <p>Level up to unlock rewards. <b>Normal</b> rewards are free. <b>Premium</b> rewards need the Premium Pass, which you buy once per season.</p>
         <nav class="tabs seasons" aria-label="Seasons">${wiki.passes.map((p) =>
-            html`<a href="#/pass/${p.season}" ${p === season && html`aria-current="page"`}>Season ${p.season}${p.current && " (current)"}</a>`)}</nav>
+            html`<a href="/pass/${p.season}/" ${p === season && html`aria-current="page"`}>Season ${p.season}${p.current && " (current)"}</a>`)}</nav>
         <div class="scroll track" tabindex="0" role="region" aria-label="Season ${season.season} rewards"><table>
             <thead><tr><th scope="col">Level</th>${levels.map((level) => html`<th scope="col">${level}</th>`)}</tr></thead>
             <tbody>${row("Normal", "Free", normal)}${row("Premium", !premium.length ? "None this season" : premiumPrice ? `${premiumPrice} GP` : "", premium)}</tbody>
@@ -58,10 +57,7 @@ export function pass(number?: string): Raw | undefined {
 
 let releases: Promise<Release[]> | undefined;
 export function loadReleases(): Promise<Release[]> {
-    releases ??= fetch("./data/changelog.json").then((res) => {
-        if (!res.ok) throw new Error(`changelog.json: ${res.status}`);
-        return res.json();
-    });
+    releases ??= loadJson("changelog.json");
     releases.catch(() => (releases = undefined));
     return releases;
 }

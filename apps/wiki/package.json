@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node scripts/prerender.js && node scripts/check-links.js",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit"
   },
@@ -14,6 +14,7 @@
     "@resurviv-wiki/types": "workspace:*"
   },
   "devDependencies": {
+    "sharp": "^0.35.6",
     "typescript": "^7.1.2",
     "vite": "^8.4.6"
   }

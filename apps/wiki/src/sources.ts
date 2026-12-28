@@ -2,7 +2,6 @@ import type { SourceData } from "@resurviv-wiki/types";
 import { loadSources } from "./data.ts";
 import { html, Raw } from "./html.ts";
 
-/** A closed box that lists the game files behind a page once it is opened. */
 export const sourceBox = (id: string): Raw =>
     html`<details class="navbox sources" data-sources="${id}"><summary>Source</summary><div><p>Loading…</p></div></details>`;
 

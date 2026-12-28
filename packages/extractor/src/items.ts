@@ -12,7 +12,6 @@ const pct = (n: number) => `${round(n * 100, 1)}%`;
 const secs = (n: number) => `${round(n)}s`;
 const link = (id: string) => `[[${id}]]`;
 
-/** Everything a player can get during a match. */
 const lootIds = new Set<string>();
 for (const map of Object.values(MapDefs)) {
     for (const tier of Object.values(map.lootTable) as any[]) {
@@ -25,7 +24,6 @@ for (const def of Object.values(GameObjectDefs)) {
     for (const weapon of def.defaultItems?.weapons ?? []) if (weapon?.type) lootIds.add(weapon.type);
 }
 
-/** Season 1 had no Premium Pass, although the game's defs list premium items for it. */
 const premiumItems = (passId: string): any[] =>
     passId === "pass_survivr1" ? [] : (GameObjectDefs[passId].premiumItems ?? []);
 
@@ -39,7 +37,7 @@ for (const [id, def] of Object.entries(GameObjectDefs)) {
         const season = id.replace("pass_survivr", "");
         for (const [track, rewards] of [["normal", def.items], ["premium", premiumItems(id)]]) {
             for (const { item, level } of rewards) {
-                if (item) addSource(item, `Season ${season} pass, ${track} reward at level ${level}`, `#/pass/${season}`);
+                if (item) addSource(item, `Season ${season} pass, ${track} reward at level ${level}`, `/pass/${season}/`);
             }
         }
     }
@@ -47,20 +45,18 @@ for (const [id, def] of Object.entries(GameObjectDefs)) {
 for (const id of GameObjectDefs.unlock_default.unlocks) addSource(id, "Unlocked by default");
 for (const box of Object.values(lootBoxDefs)) {
     for (const pool of Object.values(box.itemPools) as string[][]) {
-        for (const id of pool) addSource(id, box.name, `#/crates/${box.id}`);
+        for (const id of pool) addSource(id, box.name, `/crates/${box.id}/`);
     }
 }
 
 for (const [id, bundle] of Object.entries(bundleDefs)) {
-    for (const item of bundle.items) addSource(item, `${bundle.name}, a bundle for ${bundle.price} GP`, `#/bundles/${id}`);
+    for (const item of bundle.items) addSource(item, `${bundle.name}, a bundle for ${bundle.price} GP`, `/bundles/${id}/`);
 }
 
-/** Written inline in the game server's UserRouter as LOOT_BOX_AD_REQUIREMENTS. */
 const CRATE_ADS: Record<string, number> = { loot_box_04: 5 };
 
 export function extractCrates(): SpinCrate[] {
     return Object.values(lootBoxDefs).map((box): SpinCrate => {
-        // The game skips rarities without items, see pickLootBoxReward.
         const chances = box.chances.filter((c: any) => box.itemPools[c.rarity]?.length);
         const total = chances.reduce((sum: number, c: any) => sum + c.weight, 0);
         return {
@@ -189,7 +185,6 @@ const at = (sprite: string, x: number, y: number, scale: number, tint = FULL): S
     alpha: 1,
 });
 
-/** The player as the loadout menu shows it, facing down unless `up`. */
 function outfitSprites(def: any, up = false): Sprite[] {
     const img = def.skinImg;
     const hands = [
@@ -211,7 +206,6 @@ function outfitSprites(def: any, up = false): Sprite[] {
 
 const partImages = new Map<string, Promise<string>>();
 
-/** A single sprite facing up. Outfits share many of these, so each is rendered once. */
 function partImage(sprite: string, tint: number, rot = -Math.PI / 2): Promise<string> {
     const key = `${sprite.replace(/\.img$/, "")}-${tint.toString(16).padStart(6, "0")}`;
     let image = partImages.get(key);
@@ -239,7 +233,6 @@ async function skinDetails(id: string, def: any, icon: string): Promise<SkinDeta
         await part("Foot", img.footSprite, img.footTint, 0),
     ];
     if (def.lootImg.skinLootImg) {
-        // On the ground these look like a small player instead of a shirt.
         const plain = outfitSprites(def).map((s) => ({ ...s, tint: FULL }));
         const raw = (await renderIcon(plain, `img/skins/${id}-loot.webp`, 96, 72)) ?? "";
         const built = prop ? await renderIcon(outfitSprites(def), `img/skins/${id}-loot-built.webp`, 96, 72) : icon;
@@ -335,7 +328,6 @@ function roleInfo(def: any): InfoGroup[] {
     return rows.length ? [{ title: "Loadout", rows }] : [];
 }
 
-/** Perks that only exist while a streak is active -> that streak. */
 export const streakEffects: Record<string, string> = Object.fromEntries(
     Object.entries(GameObjectDefs)
         .filter(([, def]) => def.type === "streak" && def.rewardItem in streaks.DamageStreakProperties)
@@ -366,7 +358,7 @@ function classify(id: string, def: any): Place | undefined {
     const rows = (title: string, list: InfoRow[]): InfoGroup[] => [{ title, rows: list }];
     switch (def.type) {
         case "gun":
-            if (id === "mod_abuse") return undefined; // Admin tool, not part of the game.
+            if (id === "mod_abuse") return undefined;
             return { cat: "guns", group: AMMO_GROUPS[def.ammo] ?? "Special", info: gunInfo(def) };
         case "melee": {
             const skin = def.rarity !== undefined;
@@ -421,7 +413,7 @@ function classify(id: string, def: any): Place | undefined {
         case "ammo":
             return { cat: "ammo", group: "Ammo", info: rows("Stats", [["Smallest stack", String(def.minStackSize)]]) };
         case "perk":
-            if (streakEffects[id]) return undefined; // Documented on the streak's own page.
+            if (streakEffects[id]) return undefined;
             return { cat: "perks", group: "Perks", info: [] };
         case "streak":
             return { cat: "streaks", group: "Streak Perks", info: rows("Stats", streakRows(def)) };
@@ -468,7 +460,6 @@ export async function extractItems(): Promise<ItemEntry[]> {
             const place = classify(id, def);
             if (!place) return undefined;
             const img = (await icon(id, def)) ?? "";
-            // An emote is its picture; without one there is nothing to document.
             if (def.type === "emote" && !img) return undefined;
             const name = def.name || localized(id) || titleCase(id.replace(/^(emote|outfit)_?/, ""));
             const stage = def.progressive?.stage > 1 ? ` (Stage ${def.progressive.stage})` : "";

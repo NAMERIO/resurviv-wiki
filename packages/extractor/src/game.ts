@@ -16,7 +16,6 @@ const load = (file: string) => import(pathToFileURL(path.join(gameDir, file)).hr
 // the same on every run.
 Math.random = (await load("shared/utils/util.ts")).util.seededRand(1);
 
-// The game's defs live in another repo, so their types are not available here.
 type Defs = Record<string, any>;
 
 export const MapObjectDefs: Defs = (await load("shared/defs/mapObjectDefs.ts")).MapObjectDefs;
@@ -67,7 +66,6 @@ if (Config.webhooks) Config.webhooks.mapGeneration = "";
 Object.assign(Config.logging, { debugLogs: false, infoLogs: false });
 const { Game } = await load("server/src/game/game.ts");
 
-/** Runs the game server's map generator. `failed` counts the objects it found no room for. */
 function generateSeed(mapName: string, seed: number) {
     const { random } = Math;
     const { log } = console;
@@ -88,7 +86,6 @@ function generateSeed(mapName: string, seed: number) {
 }
 
 const MAP_SEEDS = 6;
-/** Generates an example of a map, picking the seed that left the fewest objects out. */
 export function generateMap(mapName: string): { msg: any; terrain: any; failed: number } {
     let best = generateSeed(mapName, 1);
     for (let seed = 2; seed <= MAP_SEEDS && best.failed; seed++) {
@@ -100,20 +97,17 @@ export function generateMap(mapName: string): { msg: any; terrain: any; failed: 
 
 const anim = await load("client/src/animData.ts");
 type Point = { x: number; y: number };
-/** Where a player's hands are in each pose, relative to the body and facing right. */
 export const handPositions = (pose: string): { left: Point; right: Point } => {
     const bones = anim.IdlePoses[pose];
     return { left: bones[anim.Bones.HandL].pivot, right: bones[anim.Bones.HandR].pivot };
 };
 
 const { Sounds } = (await load("client/src/soundDefs.ts")).default as { Sounds: Record<string, Defs> };
-/** Sound name used by defs -> file under `client/public`. */
 export const soundPaths: Record<string, string> = Object.fromEntries(
     Object.values(Sounds).flatMap((list) => Object.entries(list).map(([name, def]) => [name, def.path])),
 );
 
 const atlas = await load("client/atlas-builder/atlasDefs.ts");
-/** Scale the game's atlas builder bakes into a sprite, by path under `img/`. */
 export const scaledSprites: Record<string, number> = atlas.scaledSprites;
 
 export const strings: Record<string, string> = JSON.parse(
@@ -134,7 +128,6 @@ for (const file of fs.readdirSync(imgDir, { recursive: true, encoding: "utf8" })
     }
 }
 
-/** `foo.img` -> `map/foo.svg`, or undefined when the game has no such file. */
 export function spriteFile(sprite: string) {
     return spriteFiles.get(sprite.replace(/\.img$/, ""));
 }

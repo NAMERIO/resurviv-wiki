@@ -12,7 +12,6 @@ export function titleCase(id: string) {
 export const localized = (id: string): string | undefined =>
     strings[`game-${id}`] ?? strings[`game-hud-${id}`];
 
-/** Map key -> display name. */
 export const modeNames: Record<string, string> = {
     main: "Normal",
     br_main: "Normal (Battle Royale)",
@@ -33,7 +32,6 @@ export function modeName(key: string, descName: string): string {
     return descName;
 }
 
-/** Building page id -> [group, name]. Ids are the game's, minus the variant suffix. */
 export const buildingNames: Record<string, [group: string, name: string]> = {
     mansion_structure_01: ["Landmarks", "Mansion"],
     mansion_structure_02: ["Landmarks", "Spooky Mansion"],
@@ -123,7 +121,6 @@ export const buildingNames: Record<string, [group: string, name: string]> = {
     cache_pumpkin_03: ["Caches & Cover", "Pumpkin Cache 3"],
 };
 
-/** Variant suffix -> [label, map whose ground colours and tree swaps to render with]. */
 export const variantSuffixes: Record<string, [label: string, map: string]> = {
     x: ["Snow", "br_snow"],
     sn: ["Snow", "snow"],

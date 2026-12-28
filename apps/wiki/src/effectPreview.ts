@@ -1,7 +1,6 @@
 import type { Effect, EffectParticle, Range } from "@resurviv-wiki/types";
 import { html, Raw } from "./html.ts";
 
-/** The view of a 1920px wide screen with the 1x scope, cropped to this size. */
 const WIDTH = 320;
 const HEIGHT = 272;
 const ZOOM = 1920 / 2 / (28 * 16);
@@ -9,16 +8,13 @@ const UNIT = 16 * ZOOM;
 const GRASS = "#80af49";
 const GRID = 16 * UNIT;
 
-/** Seconds the player stands before dying, just long enough to be seen, and the pause after an effect ends. */
 const DEATH_LEAD = 0.25;
 const REST = 0.6;
 
-const PLAYER = "./img/held/player.webp";
-/** Pixels per sprite unit the extractor draws the player at. */
+const PLAYER = "/img/held/player.webp";
 const PLAYER_SCALE = 6;
-/** From the middle of the player to the front of the hands, in sprite units. */
 const PLAYER_FRONT = 21.2;
-const SKULL = "./img/site/corpse.svg";
+const SKULL = "/img/site/corpse.svg";
 const SHADES = 6;
 /** Particles always move in steps of this many seconds, so going back in time gives the same picture. */
 const STEP = 1 / 60;
@@ -49,7 +45,6 @@ async function load(src: string) {
     return img;
 }
 
-/** Multiplies an image by a color, like the game's renderer does. Drawn at twice its size to stay sharp. */
 function tint(img: HTMLImageElement, color: number): Picture {
     const canvas = document.createElement("canvas");
     canvas.width = img.naturalWidth * 2;
@@ -96,9 +91,7 @@ class Particle {
     age = 0;
     picture: Picture;
 
-    /** `birth` is when it appears, in seconds after the effect starts. */
     constructor(readonly def: EffectParticle, readonly sprite: Sprite, readonly birth = 0, emitter?: Effect["emitter"]) {
-        // Deaths throw them everywhere. Emitters place them around the player and send them up.
         const angle = emitter ? -Math.PI / 2 : Math.random() * Math.PI * 2;
         const speed = random(emitter?.speed ?? [5, 15]);
         const around = Math.random() * Math.PI * 2;
@@ -159,7 +152,7 @@ export async function mountEffectPreview(root: HTMLElement, effect: Effect) {
     const controls = canvas.nextElementSibling!;
     const button = controls.querySelector("button")!;
     const bar = controls.querySelector("input")!;
-    const ratio = 2; // Sharp on phones, and where the box is wider than this view.
+    const ratio = 2;
     canvas.width = WIDTH * ratio;
     canvas.height = HEIGHT * ratio;
     const ctx = canvas.getContext("2d")!;
@@ -168,8 +161,8 @@ export async function mountEffectPreview(root: HTMLElement, effect: Effect) {
     const [player, skull, sprites, pictures] = await Promise.all([
         load(PLAYER),
         sprite(SKULL, [0x5a5a5a, 0x5a5a5a]),
-        Promise.all((particle?.srcs ?? []).map((src) => sprite(`./${src}`, particle!.colors))),
-        Promise.all((frames?.srcs ?? []).map((src) => sprite(`./${src}`))),
+        Promise.all((particle?.srcs ?? []).map((src) => sprite(`/${src}`, particle!.colors))),
+        Promise.all((frames?.srcs ?? []).map((src) => sprite(`/${src}`))),
     ]);
 
     const lead = emitter ? 0 : DEATH_LEAD;
@@ -179,9 +172,7 @@ export async function mountEffectPreview(root: HTMLElement, effect: Effect) {
 
     let particles: Particle[] = [];
     let time = 0;
-    /** Steps the particles have taken. */
     let steps = 0;
-    /** A new run, with particles that fly another way. */
     const restart = () => {
         time = 0;
         steps = 0;
@@ -218,7 +209,6 @@ export async function mountEffectPreview(root: HTMLElement, effect: Effect) {
         ctx.translate(WIDTH / 2, HEIGHT / 2);
         const since = time - lead;
         if (since < 0 || emitter) {
-            // The hands reach over the front, so the picture's middle is not the player's.
             const w = (player.naturalWidth / PLAYER_SCALE) * ZOOM;
             const h = (player.naturalHeight / PLAYER_SCALE) * ZOOM;
             ctx.drawImage(player, -w / 2, -PLAYER_FRONT * ZOOM, w, h);
@@ -228,7 +218,6 @@ export async function mountEffectPreview(root: HTMLElement, effect: Effect) {
         if (since < 0) return;
         for (const p of particles) p.draw(ctx);
         const frame = frames && pictures[Math.floor(since * frames.fps)];
-        // The game draws these at a fixed size on screen, whatever the zoom.
         if (frame) center(ctx, frame.shades[0], frame.w * frames.scale, frame.h * frames.scale);
     };
 
@@ -237,11 +226,9 @@ export async function mountEffectPreview(root: HTMLElement, effect: Effect) {
     let last = 0;
     const tick = (now: number) => {
         if (!playing || !canvas.isConnected) return;
-        // Long gaps, like a hidden tab, count as one slow frame.
         const dt = Math.min((now - last) / 1000, 0.05);
         last = now;
         if (!canvas.clientWidth) {
-            // Its tab is closed, so it waits at the start for when it opens.
             if (time > 0) restart();
         } else if (!dragging) {
             time += dt;
@@ -265,7 +252,6 @@ export async function mountEffectPreview(root: HTMLElement, effect: Effect) {
     };
     button.addEventListener("click", toggle);
     canvas.addEventListener("click", toggle);
-    // Holding the bar freezes the animation. Letting go carries on from there, unless it was paused.
     bar.addEventListener("input", () => {
         dragging = true;
         time = Math.min(bar.valueAsNumber, end - STEP);

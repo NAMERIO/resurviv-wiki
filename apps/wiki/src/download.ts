@@ -1,6 +1,5 @@
 import { html } from "./html.ts";
 
-/** Image parts and sounds of guns and outfits, building views and maps. Other pictures get no button. */
 const TARGETS = ":is(.cells dd > :is(img, .sound), .viewer img, figure img):not([data-downloadable])";
 
 const template = document.createElement("template");
@@ -18,7 +17,7 @@ function addButtons(root: HTMLElement) {
         button.title = `Download ${format}`;
         button.ariaLabel = `Download ${label} as ${format}`;
         button.addEventListener("click", (event) => {
-            event.preventDefault(); // Building views sit inside a link.
+            event.preventDefault();
             const { sound } = target.dataset;
             if (sound) save(sound, fileName(sound));
             else downloadImage(target as HTMLImageElement);
@@ -47,7 +46,6 @@ async function toPng(img: HTMLImageElement): Promise<Blob> {
     );
 }
 
-/** SVG and PNG files download as they are. The rest are WebP, which many programs can't open, so they become PNG. */
 async function downloadImage(img: HTMLImageElement) {
     const { src } = img;
     const file = fileName(src);
@@ -62,7 +60,7 @@ async function downloadImage(img: HTMLImageElement) {
     }
 }
 
-/** Puts a download button on every target in `root`, including ones added later. */
 export function mountDownloads(root: HTMLElement) {
+    addButtons(root);
     new MutationObserver(() => addButtons(root)).observe(root, { childList: true, subtree: true });
 }

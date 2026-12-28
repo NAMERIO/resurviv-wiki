@@ -10,11 +10,9 @@ const secs = (n: number) => `${num(n, 3)}s`;
 const pair = ([normal, extended]: [number, number]) => `${num(normal)} (${num(extended)})`;
 const yes = (value: boolean) => (value ? "Yes" : "No");
 
-/** Seconds from the start of one trigger pull to the next. */
 const cycle = (g: GunDetails) => g.fireDelay + (g.burst ? g.burst.count * g.burst.delay : 0);
 const perPull = (g: GunDetails) => g.burst?.count ?? 1;
 
-/** Seconds between the first and the nth shot. */
 function shotTime(g: GunDetails, n: number) {
     const pulls = Math.floor((n - 1) / perPull(g));
     return pulls * cycle(g) + ((n - 1) % perPull(g)) * (g.burst?.delay ?? 0);
@@ -31,7 +29,6 @@ function stats(g: GunDetails) {
     const rpm = cycle(g) ? num(rate * 60, 0) : "N/A";
     const duration = g.ammoInfinite || !cycle(g) ? "N/A" : secs((clip / perPull(g)) * cycle(g));
     if (!damage) {
-        // Launchers: all of their damage is in the explosion.
         const none = "N/A";
         return { avg: none, avgShot: none, avgBurst: none, dps: none, obstacleDps: none, headshotDps: none, magazine: none, obstacleMagazine: none, rpm, duration };
     }
@@ -89,7 +86,7 @@ export function gunInfobox(entry: ItemEntry, g: GunDetails): Raw {
     };
     return html`<aside class="infobox skinbox">
         <h2>${entry.name}</h2>
-        <img class="portrait gun-portrait" src="./${entry.img}" alt="${entry.name}" width="220" height="220" />
+        <img class="portrait gun-portrait" src="/${entry.img}" alt="${entry.name}" width="220" height="220" />
         <p class="caption">${entry.name} icon</p>
         ${entry.held && heldViewer(entry, entry.held)}
         ${cells(cell("Firing Mode", mode), cell("Ammo Type", ammoIcon), cell("Mag. Cap. (Firepower)", magazine, HINTS.magazine))}
@@ -105,7 +102,7 @@ export function gunInfobox(entry: ItemEntry, g: GunDetails): Raw {
             cells(cell("Explosion ID", g.explosion ?? "None", "The explosion its shots cause"), cell("Throwable ID", g.projectile ?? "None", "The projectile it launches")),
             fold("Image Parts and Sounds", [
                 ...g.images.map((i) => cells(
-                    cell(`${i.label} Image`, i.src ? html`<img src="./${i.src}" alt="" width="48" height="48" loading="lazy" />` : "N/A"),
+                    cell(`${i.label} Image`, i.src ? html`<img src="/${i.src}" alt="" width="48" height="48" loading="lazy" />` : "N/A"),
                     cell(`${i.label} Tint`, i.tint ?? "N/A"),
                     cell(`${i.label} Hex`, color(i.tint)),
                 )),
@@ -115,7 +112,7 @@ export function gunInfobox(entry: ItemEntry, g: GunDetails): Raw {
             ]),
             fold("Gun Stats", [
                 cells(cell("Firing Mode", mode)),
-                cells(cell("Ammo Type", ammoIcon), cell("Ammo Spawns", g.ammoSpawn, "Rounds that come with the gun as loot"), cell("Shell", g.shell ? html`<img src="./${g.shell}" alt="" width="48" height="48" loading="lazy" />` : "None")),
+                cells(cell("Ammo Type", ammoIcon), cell("Ammo Spawns", g.ammoSpawn, "Rounds that come with the gun as loot"), cell("Shell", g.shell ? html`<img src="/${g.shell}" alt="" width="48" height="48" loading="lazy" />` : "None")),
                 cells(cell("Magazine Capacity (Firepower)", magazine, HINTS.magazine), cell("Bullets per Reload (Firepower)", g.ammoInfinite ? "N/A" : pair(g.reload), HINTS.reload)),
                 cells(cell("Reload Time", secs(g.reloadTime)), cell("Switch Delay", secs(g.switchDelay), HINTS.switchDelay)),
                 g.reloadTimeAlt ? cells(cell("Empty Reload Time", secs(g.reloadTimeAlt), "Reload time when the magazine is empty")) : html``,
@@ -144,7 +141,6 @@ export function gunInfobox(entry: ItemEntry, g: GunDetails): Raw {
     </aside>`;
 }
 
-/** Links between a gun and its dual version, shown as tabs. */
 export function gunTabs(entry: ItemEntry, g: GunDetails): Raw | false {
     const other = find(g.single ?? g.dual ?? "");
     if (!other) return false;

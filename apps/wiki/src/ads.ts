@@ -1,21 +1,20 @@
 import { html, Raw } from "./html.ts";
 
-/** The game's AdSense account. Its approval and ads.txt on resurviv.biz also cover subdomains. */
 const CLIENT = "ca-pub-1712213211562891";
-/** The game's left and right side ads, top to bottom. A unit may be used more than once. */
 const SLOTS = ["7549696539", "1591617255", "7549696539", "1591617255"];
-
-/** Real ads load only on the live site, so tests never count as views. */
-const live = /(^|\.)resurviv\.biz$/.test(location.hostname);
+const live = !import.meta.env.SSR && /(^|\.)resurviv\.biz$/.test(location.hostname);
 
 export const sideAds = (): Raw | false =>
-    (live || import.meta.env.DEV) &&
+    (live || import.meta.env.DEV || import.meta.env.SSR) &&
     html`${SLOTS.map((slot) => html`<aside class="ad" aria-label="Advertisement"><small>Advertisement</small><div data-ad="${slot}"></div></aside>`)}`;
 
 let script: HTMLScriptElement | undefined;
 
-/** Fills the ads on the page just shown. Hidden ads, such as on phones, are left empty. */
 export function mountAds(root: HTMLElement) {
+    if (!live && !import.meta.env.DEV) {
+        for (const ad of root.querySelectorAll(".ad")) ad.remove();
+        return;
+    }
     for (const box of root.querySelectorAll<HTMLElement>("[data-ad]")) {
         if (!box.clientWidth) continue;
         const width = box.clientWidth >= 300 ? 300 : 160;

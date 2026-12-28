@@ -43,7 +43,7 @@ const data: WikiData = {
     armor: {
         vests: reductions("chest"),
         helmets: reductions("helmet"),
-        helmetBodyShare: 0.3, // Written inline in the game server's Player.damage.
+        helmetBodyShare: 0.3,
         headshotChance: GameConfig.player.headshotChance,
         health: GameConfig.player.health,
     },
@@ -77,7 +77,6 @@ const pub = path.join(gameDir, "client/public");
 fs.copyFileSync(path.join(pub, "img/resurviv_logo_full.png"), path.join(site, "logo.png"));
 fs.copyFileSync(path.join(pub, "img/main_splash.png"), path.join(site, "splash.png"));
 await sharp(path.join(outDir, "img/obstacles/tree_01.webp")).resize(64).png().toFile(path.join(outDir, "favicon.png"));
-// What dead players leave behind. Another image shares its name, so it is not copied like the rest.
 fs.copyFileSync(path.join(pub, "img/gui/skull.svg"), path.join(site, "corpse.svg"));
 fs.copyFileSync(path.join(pub, "attribution.txt"), path.join(outDir, "attribution.txt"));
 for (const weight of [400, 700]) {
@@ -85,7 +84,6 @@ for (const weight of [400, 700]) {
     fs.copyFileSync(path.join(pub, "fonts", font), path.join(site, font));
 }
 
-// Icon for bundles: the skins of one, grouped with the last in front.
 const group = createCanvas(256, 256);
 for (const [id, x, y, size] of [["outfitSasuke", 0, 0, 150], ["outfitSakura", 106, 0, 150], ["outfitNaruto", 43, 86, 170]] as const) {
     group.getContext("2d").drawImage(await loadImage(path.join(outDir, `img/items/${id}.webp`)), x, y, size, size);
@@ -94,7 +92,6 @@ await saveWebp(group, "img/site/bundle.webp", 90);
 await renderBanner();
 await renderPlayer();
 
-// Icons the site's own chrome and home page use.
 for (const sprite of [
     "loot-weapon-m9-dual", "news", "loot-pack-02",
     "loot-medical-bandage", "loadout-outfit", "face-thinking", "star",
@@ -125,5 +122,4 @@ console.log("no image:", data.entries.filter((e) => !e.img).map((e) => e.id).joi
 console.log("missing sprites:", [...missingSprites].join(" ") || "none");
 console.log("missing sounds:", [...missingSounds].join(" ") || "none");
 console.timeEnd("extract");
-// The game server code leaves timers running.
 process.exit(0);

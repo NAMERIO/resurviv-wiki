@@ -7,11 +7,9 @@ import { copySound } from "./sounds.ts";
 
 interface Particle {
     sprites: string[];
-    /** Darkest and brightest color. The same when it is fixed. */
     colors: [number, number];
 }
 
-/** The game keeps particles beside code that needs a browser to load, so they are read from its text. */
 const source = fs.readFileSync(path.join(gameDir, "client/src/objects/particles.ts"), "utf8").replaceAll("\r\n", "\n");
 
 function parse(body: string): Partial<Particle> {
@@ -51,7 +49,6 @@ const particles = (name: string) => {
     return images("Particle", sprites, colors[1], colors[0]);
 };
 
-/** Reads a number or `new Range(a, b)`, where numbers may be multiples of Math.PI. */
 function range(body: string, key: string): Range {
     const value = new RegExp(`\\b${key}: (?:new Range\\(([^,]+), ([^)]+)\\)|([^,\\n]+)),`).exec(body);
     const number = (text: string) => text.split("*").reduce((n, part) => n * (part.trim() === "Math.PI" ? Math.PI : Number(part)), 1);
@@ -61,7 +58,6 @@ function range(body: string, key: string): Range {
 }
 
 const helper = (name: string) => new RegExp(`^function ${name}\\([\\s\\S]*?^\\}$`, "m").exec(source)?.[0] ?? "";
-/** The first of these texts that has the key. Definitions come before the helpers they override. */
 const having = (bodies: string[], key: string) => bodies.find((body) => new RegExp(`\\b${key}: `).test(body)) ?? "";
 const files = (sprites: string[]) => sprites.flatMap((s) => (spriteFile(s) ? [copySprite(s)!] : []));
 
@@ -86,17 +82,14 @@ function motion(name: string): EffectParticle {
     };
 }
 
-/** Values of the emitters heal and adrenaline effects use. */
 function emitter(name: string, seconds: number): Effect["emitter"] {
     const def = new RegExp(`^ {4}${name}: (create(?:Heal|Boost)Emitter)\\(\\{[\\s\\S]*?\\}\\),$`, "m").exec(source);
     if (!def) throw new Error(`Emitter ${name} not found in the game's particles.ts`);
-    // The adrenaline helper builds on the healing one.
     const bodies = [def[0], helper(def[1]), helper("createHealEmitter")];
     const read = (key: string) => range(having(bodies, key), key);
     return { seconds, rate: read("rate"), radius: read("radius")[0], speed: read("speed"), rot: read("rot") };
 }
 
-/** What the client does with an effect: `addDeathEffect` and the item emitter in player.ts. */
 export function itemEffect(def: any): Effect | undefined {
     if (def.type === "heal_effect" || def.type === "boost_effect") {
         const { useTime } = GameObjectDefs[def.type === "heal_effect" ? "bandage" : "soda"];
@@ -144,7 +137,6 @@ function pictures(def: any): MediaImage[] {
             ];
         case "heal_effect":
         case "boost_effect":
-            // Emitters are named after the particle they throw.
             return particles(def.emitter);
         case "crosshair":
             return images("Crosshair", [def.texture]);
@@ -155,7 +147,6 @@ function pictures(def: any): MediaImage[] {
     }
 }
 
-/** Every image, color and sound of melee weapons and cosmetics. Outfits and guns have their own, fuller lists. */
 export async function itemMedia(def: any): Promise<ItemMedia | undefined> {
     const list = pictures(def);
     if (!list.length) return undefined;

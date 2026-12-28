@@ -1,5 +1,5 @@
 import type { BuildingEntry, BuildingVariant, Effect, Entry, ItemEntry, ItemMedia, LootData, ModeEntry, ObstacleEntry, SkinDetails } from "@resurviv-wiki/types";
-import { buildingsWith, find, flattenTier, groupBy, loadLoot, mapImage, modeKey, modes, obstaclesWithTier, RARITIES } from "../data.ts";
+import { buildingsWith, find, flattenTier, groupBy, groupUrl, loadLoot, mapImage, modeKey, modes, obstaclesWithTier, RARITIES } from "../data.ts";
 import { fold, gunDamage, gunInfobox, gunLinks, gunTabs } from "./gun.ts";
 import { effectPreview, mountEffectPreview } from "../effectPreview.ts";
 import { mountHolders } from "../holders.ts";
@@ -9,7 +9,7 @@ import { sourceBox } from "../sources.ts";
 import { breadcrumbs, cell, cells, heldViewer, hexColor, image, infobox, infoRows, inline, mountHeld, mountPicker, navbox, percent, section, swatchHex, tierName, tiles, titleCase, wikiText } from "../ui.ts";
 
 const tierLink = (mode: string, tier: string) =>
-    html`<a href="#/loot/${mode}/${encodeURIComponent(tier)}">${tierName(tier)}</a>`;
+    html`<a href="/loot/${mode}/${encodeURIComponent(tier)}/">${tierName(tier)}</a>`;
 
 const range = (min: number, max: number) => (min === max ? String(min) : `${min}–${max}`);
 
@@ -29,8 +29,6 @@ function frame(entry: Entry, box: Raw, body: (Raw | false)[], tabs: Raw | false 
 
 const picture = (entry: Entry) => html`<div class="infobox-img">${image(entry, 220)}</div>`;
 
-// ---- Items -----------------------------------------------------------------
-
 const NOUNS: Record<ItemEntry["cat"], string> = {
     guns: "a gun",
     melee: "a melee weapon",
@@ -46,10 +44,9 @@ const NOUNS: Record<ItemEntry["cat"], string> = {
     cosmetics: "a cosmetic",
 };
 
-/** Every image and colour an outfit is made of, laid out like the surviv.io wiki did. */
 function skinInfobox(entry: ItemEntry, skin: SkinDetails): Raw {
     const yes = (value: boolean) => (value ? "Yes" : "No");
-    const img = (src: string) => html`<img src="./${src}" alt="" width="48" height="48" loading="lazy" />`;
+    const img = (src: string) => html`<img src="/${src}" alt="" width="48" height="48" loading="lazy" />`;
     const color = (tint: number | undefined) => {
         if (tint === undefined) return "Same as skin";
         const hex = hexColor(tint);
@@ -59,7 +56,7 @@ function skinInfobox(entry: ItemEntry, skin: SkinDetails): Raw {
     const accessory = skin.parts.some((p) => p.label === "Accessory");
     return html`<aside class="infobox skinbox ${entry.rarity === undefined ? "" : `r${entry.rarity}`}">
         <h2>${entry.name}</h2>
-        <img class="portrait" src="./${skin.portrait}" alt="${entry.name}" width="260" height="260" />
+        <img class="portrait" src="/${skin.portrait}" alt="${entry.name}" width="260" height="260" />
         <p class="caption">${entry.name} equipped on player</p>
         ${cells(cell("Internal ID", entry.id))}
         ${cells(cell("Lore", entry.lore ? `“${entry.lore}”` : "None"), cell("Rarity", entry.rarity === undefined ? "None" : html`<b class="rarity-name">${RARITIES[entry.rarity]}</b>`))}
@@ -72,15 +69,13 @@ function skinInfobox(entry: ItemEntry, skin: SkinDetails): Raw {
     </aside>`;
 }
 
-/** The picture of an effect, with a tab that plays it. */
 const effectViewer = (entry: ItemEntry, effect: Effect) => html`<div class="effect-viewer">
     <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true" data-held="0">Item</button><button type="button" role="tab" aria-selected="false" data-held="1">Preview</button></div>
     <div data-held-panel="0">${picture(entry)}</div>
     <div data-held-panel="1" hidden>${effectPreview(entry.name, effect)}</div></div>`;
 
-/** The images, colors and sounds of a cosmetic or melee weapon. */
 function mediaBox(entry: ItemEntry, { images, sounds }: ItemMedia): Raw {
-    const img = (src: string) => html`<img src="./${src}" alt="" width="48" height="48" loading="lazy" />`;
+    const img = (src: string) => html`<img src="/${src}" alt="" width="48" height="48" loading="lazy" />`;
     const rows = images.flatMap(({ label, srcs, tint, tintMin }) => {
         const colors = [
             cell(`${label} Tint`, tint === undefined ? "None" : html`${tintMin !== undefined && html`${tintMin} to<br />`}${tint}`),
@@ -103,7 +98,7 @@ function item(entry: ItemEntry): Raw {
     const box = skin ? skinInfobox(entry, skin) : gun ? gunInfobox(entry, gun) : infobox(entry, html`${entry.effect ? effectViewer(entry, entry.effect) : picture(entry)}${entry.held && heldViewer(entry, entry.held)}`, entry.info, !!entry.media && mediaBox(entry, entry.media));
     return frame(entry, box, [
         intro,
-        entry.cat === "streaks" && html`<p>Pick it in your loadout, then deal damage to charge it. When it is ready, activate it by clicking its icon, or with a key you set in the game's settings. See all <a href="#/streaks">streak perks</a>.</p>`,
+        entry.cat === "streaks" && html`<p>Pick it in your loadout, then deal damage to charge it. When it is ready, activate it by clicking its icon, or with a key you set in the game's settings. See all <a href="/streaks/">streak perks</a>.</p>`,
         section("How to get it", entry.sources && html`<ul>${entry.sources.map((s) => html`<li>${s.url ? html`<a href="${s.url}">${s.text}</a>` : s.text}</li>`)}</ul>`),
         section(gun ? "Skins" : "Related", entry.related && tiles(entry.related.map(find).filter((e) => e !== undefined))),
         html`<div data-loot></div>`,
@@ -147,8 +142,6 @@ async function mountItem(root: HTMLElement, entry: ItemEntry) {
     });
 }
 
-// ---- Buildings -------------------------------------------------------------
-
 function contentsTable(variant: BuildingVariant): Raw {
     const rows = variant.contents
         .map(([id, min, max]) => ({ id, min, max, entry: find(id) }))
@@ -190,15 +183,15 @@ function buildingBody(entry: BuildingEntry, variant: BuildingVariant): Raw {
         ${variant.views.length > 1 && html`<div class="tabs" role="tablist">${variant.views.map(
             (v, i) => html`<button type="button" role="tab" aria-selected="${i === 0 ? "true" : "false"}" data-view="${i}">${v.label}</button>`,
         )}</div>`}
-        ${variant.views.map((v, i) => html`<a href="./${v.src}" target="_blank" data-panel="${i}" ${i > 0 && html`hidden`}>
-            <img src="./${v.src}" width="${v.w}" height="${v.h}" alt="${entry.name}: ${v.label}" /></a>`)}
+        ${variant.views.map((v, i) => html`<a href="/${v.src}" target="_blank" data-panel="${i}" ${i > 0 && html`hidden`}>
+            <img src="/${v.src}" width="${v.w}" height="${v.h}" alt="${entry.name}: ${v.label}" /></a>`)}
     </div>`;
     const contents = contentsTable(variant);
     return html`${infobox(entry, tabs, [{ title: "Details", rows: [["Type", entry.group], ...variant.info] }])}
         <p><b>${entry.name}</b> is a location in Resurviv${variant.views.some((v) => v.label === "Basement") ? " with an underground level" : ""}.
         ${variant.modes.length > 0 && `It appears in ${variant.modes.length} game ${variant.modes.length === 1 ? "mode" : "modes"}.`}</p>
         ${section("Layout", html`<div class="layouts">${variant.views.map(
-            (v) => html`<figure><a href="./${v.src}" target="_blank"><img src="./${v.src}" width="${v.w}" height="${v.h}" alt="${entry.name}: ${v.label}" loading="lazy" /></a>
+            (v) => html`<figure><a href="/${v.src}" target="_blank"><img src="/${v.src}" width="${v.w}" height="${v.h}" alt="${entry.name}: ${v.label}" loading="lazy" /></a>
             <figcaption><b>${v.label}</b> ${viewCaption[v.label]}</figcaption></figure>`,
         )}</div>`)}
         ${contents.value && section("What's inside", html`<p class="note">A range means the game picks at random each match.</p>${contents}`)}
@@ -248,8 +241,6 @@ function mountBuilding(root: HTMLElement, entry: BuildingEntry, requested: strin
     bindViews();
 }
 
-// ---- Obstacles -------------------------------------------------------------
-
 function obstacle(entry: ObstacleEntry): Raw {
     const inside = buildingsWith(new Set([entry.id]));
     return frame(entry, infobox(entry, picture(entry), entry.info), [
@@ -290,20 +281,18 @@ export function chanceTable(chances: Map<string, number>): Raw {
         })}</tbody></table></div>`;
 }
 
-// ---- Modes -----------------------------------------------------------------
-
 function privateIntro(entry: ModeEntry): Raw {
     const map = entry.map ? find(`mode-${entry.map}`) : undefined;
-    return html`<p><b>${entry.name}</b> is a <a href="#/group/modes/${encodeURIComponent(entry.group)}">private lobby</a> mode. It is not in the public game modes, so create a private lobby to play it.
+    return html`<p><b>${entry.name}</b> is a <a href="${groupUrl("modes", entry.group)}">private lobby</a> mode. It is not in the public game modes, so create a private lobby to play it.
         ${!map ? "The host picks the map."
-        : map === entry ? html`See its <a href="#/loot/${entry.map!}">loot tables</a>.`
+        : map === entry ? html`See its <a href="/loot/${entry.map!}/">loot tables</a>.`
         : html`It is played on the ${inline(map)} map.`}</p>`;
 }
 
 function mapPicture(entry: ModeEntry): Raw | false {
     const map = entry.map && mapImage(entry.map);
-    return !!map && html`<div class="layouts"><figure><a href="./${map.src}" target="_blank">
-        <img src="./${map.src}" width="${map.w}" height="${map.h}" alt="Map of ${entry.name}" loading="lazy" /></a>
+    return !!map && html`<div class="layouts"><figure><a href="/${map.src}" target="_blank">
+        <img src="/${map.src}" width="${map.w}" height="${map.h}" alt="Map of ${entry.name}" loading="lazy" /></a>
         <figcaption><b>Example map</b> Made by the game's own map generator. On most maps, rivers and buildings move around each match. Open the image to see it full size.</figcaption></figure></div>`;
 }
 
@@ -319,7 +308,7 @@ function mode(entry: ModeEntry): Raw {
     const random = entry.randomSpawns.filter((r) => known(r.from).length);
     return frame(entry, infobox(entry, picture(entry), entry.info), [
         entry.about ? privateIntro(entry) : html`<p><b>${entry.name}</b> is a ${entry.group.toLowerCase()} game mode.
-            See its <a href="#/loot/${modeKey(entry)}">loot tables</a>.</p>`,
+            See its <a href="/loot/${modeKey(entry)}/">loot tables</a>.</p>`,
         section("Map", mapPicture(entry)),
         !!entry.about && section("How it works", html`${entry.about.map((text) => html`<p>${text}</p>`)}`),
         !!entry.gear && section("Gear", html`${entry.gear.map(([label, ids]) => html`<h3>${label}</h3>${tiles(known(ids))}`)}`),
@@ -330,8 +319,6 @@ function mode(entry: ModeEntry): Raw {
         section("Obstacles", obstacles.length > 0 && table(obstacles)),
     ]);
 }
-
-// ----------------------------------------------------------------------------
 
 export function entryPage(entry: Entry): Raw {
     switch (entry.cat) {

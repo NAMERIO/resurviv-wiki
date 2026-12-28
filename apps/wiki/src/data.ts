@@ -33,34 +33,33 @@ export const RARITIES = ["Stock", "Common", "Uncommon", "Rare", "Epic", "Mythic"
 export let wiki: WikiData;
 const byId = new Map<string, Entry>();
 
+let readJson = async (file: string) => {
+    const res = await fetch(`/data/${file}`);
+    if (!res.ok) throw new Error(`${file}: ${res.status}`);
+    return res.json();
+};
+export const setJsonReader = (reader: typeof readJson) => (readJson = reader);
+export const loadJson = <T>(file: string): Promise<T> => readJson(file);
+
 export async function loadWiki() {
-    const res = await fetch("./data/wiki.json");
-    if (!res.ok) throw new Error(`wiki.json: ${res.status}`);
-    wiki = await res.json();
+    wiki = await loadJson("wiki.json");
     for (const entry of wiki.entries) byId.set(entry.id, entry);
 }
 
 let lootPromise: Promise<LootData> | undefined;
 export function loadLoot(): Promise<LootData> {
-    lootPromise ??= fetch("./data/loot.json").then((res) => {
-        if (!res.ok) throw new Error(`loot.json: ${res.status}`);
-        return res.json();
-    });
+    lootPromise ??= loadJson("loot.json");
     lootPromise.catch(() => (lootPromise = undefined));
     return lootPromise;
 }
 
 let sourcesPromise: Promise<SourceData> | undefined;
 export function loadSources(): Promise<SourceData> {
-    sourcesPromise ??= fetch("./data/sources.json").then((res) => {
-        if (!res.ok) throw new Error(`sources.json: ${res.status}`);
-        return res.json();
-    });
+    sourcesPromise ??= loadJson("sources.json");
     sourcesPromise.catch(() => (sourcesPromise = undefined));
     return sourcesPromise;
 }
 
-/** Finds a page by its own id or by the id of anything it documents. */
 export const find = (id: string): Entry | undefined => byId.get(id) ?? byId.get(wiki.aliases[id]);
 
 export const mapImage = (key: string): MapImage | undefined => wiki.maps[key];
@@ -85,12 +84,14 @@ export const modeKey = (mode: ModeEntry) => mode.id.slice("mode-".length);
 export const modes = () => inCategory<ModeEntry>("modes");
 export const PRIVATE_LOBBY = "Private Lobby";
 
+export const slug = (text: string) =>
+    text.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+export const groupUrl = (cat: Category, group: string) => `/group/${cat}/${slug(group)}/`;
+
 export interface CosmeticKind {
     name: string;
     cat: Category;
-    /** Group within the category. Missing when it covers the whole category. */
     group?: string;
-    /** The game's own loadout or market icon for it, under `img/game`. */
     icon: string;
 }
 export const COSMETICS: CosmeticKind[] = [
@@ -104,14 +105,12 @@ export const COSMETICS: CosmeticKind[] = [
     { name: "Crosshairs", cat: "cosmetics", group: "Crosshairs", icon: "loadout-crosshair" },
 ];
 export const cosmeticUrl = ({ cat, group }: CosmeticKind) =>
-    group ? `#/group/${cat}/${encodeURIComponent(group)}` : `#/${cat}`;
+    group ? groupUrl(cat, group) : `/${cat}/`;
 export const cosmeticEntries = ({ cat, group }: CosmeticKind) =>
     inCategory(cat).filter((e) => !group || e.group === group);
 
-/** Modes with loot tables of their own, rather than another map's or the host's choice. */
 export const lootModes = () => modes().filter((m) => m.map === modeKey(m));
 
-/** Buildings whose contents include any of the given ids. */
 export function buildingsWith(ids: Set<string>): BuildingEntry[] {
     return inCategory<BuildingEntry>("buildings").filter((b) =>
         b.variants.some((v) => v.contents.some(([id]) => ids.has(id))),
@@ -121,7 +120,6 @@ export function buildingsWith(ids: Set<string>): BuildingEntry[] {
 export const obstaclesWithTier = (tiers: Set<string>) =>
     inCategory<ObstacleEntry>("obstacles").filter((o) => o.loot.some((l) => l.tier && tiers.has(l.tier)));
 
-/** Chance that one roll of a tier ends up as each item, with nested tiers resolved. */
 export function flattenTier(
     table: LootData[string],
     tier: string,

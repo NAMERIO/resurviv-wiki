@@ -13,7 +13,6 @@ interface Vec {
     y: number;
 }
 
-/** Options of a possibly random part, most likely first. "" means nothing spawns. */
 function options(type: Weighted): string[] {
     if (!type) return [];
     if (typeof type === "string") return [type];
@@ -26,7 +25,6 @@ function options(type: Weighted): string[] {
 const replacementsOf = (map: string): Record<string, string> =>
     MapDefs[map].mapGen.spawnReplacements[0] ?? {};
 
-/** Everything that can spawn on a map -> set of object ids, followed through nesting. */
 export function reachableTypes(map: string): Set<string> {
     const { mapGen } = MapDefs[map];
     const replacements = replacementsOf(map);
@@ -196,11 +194,9 @@ async function render(
     return { src: file, w: canvas.width, h: canvas.height };
 }
 
-/** The map a building is drawn as it looks on. */
 const mapFor = (id: string, modes: string[]) =>
     variantSuffixes[splitVariant(id)[1]]?.[1] || ["br_main", "main"].find((m) => modes.includes(m)) || modes[0];
 
-/** Every sprite in a building's pictures. */
 export function buildingSprites(id: string, modes: string[]): string[] {
     const scene: Scene = { sprites: [], patches: [] };
     place(scene, id, { x: 0, y: 0 }, 0, 0, 1, replacementsOf(mapFor(id, modes)), true);
@@ -285,7 +281,6 @@ export async function extractBuildings(reachable: Map<string, Set<string>>) {
         for (const layer of MapObjectDefs[id].layers ?? []) layerChildren.add(layer.type);
     }
 
-    // Structures only ever placed inside a complex are documented by the complex.
     const documentedBy: Record<string, string> = {
         club_structure_01: "club_complex_01",
         casino_structure_01: "casino_complex_01",
@@ -341,7 +336,6 @@ export async function extractBuildings(reachable: Map<string, Set<string>>) {
                 for (const layer of MapObjectDefs[id].layers ?? []) aliases[layer.type] ??= base;
             }
             const [group, name] = buildingNames[base] ?? ["Rooms & Extras", titleCase(base).replace(/ 1$/, "")];
-            // From above a bunker is mostly grass, so its page is represented by what is below.
             const cover =
                 (group === "Bunkers" && shown[0].views.find((v) => v.label === "Basement")) ||
                 shown[0].views[0];

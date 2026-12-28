@@ -6,7 +6,6 @@ const { defs, settings, mapName, gunGameWeapons, gunGameRespawn, firstTo, lobby 
 
 export const PRIVATE_GROUP = "Private Lobby";
 
-/** Display names where the game's own are in capitals. */
 const NAMES: Record<string, string> = {
     hide_and_seek: "Prop Hunt",
     infected: "Infected",
@@ -144,10 +143,8 @@ const DETAILS: Record<string, Details> = {
     },
 };
 
-/** Modes that can only be played in a private lobby. `maps` holds the entries of every map. */
 export function extractPrivateModes(maps: ModeEntry[]): ModeEntry[] {
     return Object.keys(defs)
-        // The three bot difficulties share one page.
         .filter((id) => !/^bot_duel_(medium|hard)$/.test(id))
         .map((id): ModeEntry => {
             const def = defs[id];

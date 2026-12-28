@@ -1,8 +1,8 @@
 import type { Category, Entry, HeldImage, InfoGroup, InfoRow } from "@resurviv-wiki/types";
-import { categoryName, COSMETICS, cosmeticUrl, find, groupBy, inCategory, modes, modeKey, RARITIES } from "./data.ts";
+import { categoryName, COSMETICS, cosmeticUrl, find, groupBy, groupUrl, inCategory, modes, modeKey, RARITIES } from "./data.ts";
 import { html, Raw } from "./html.ts";
 
-export const href = (entry: Entry) => `#/${entry.cat}/${encodeURIComponent(entry.id)}`;
+export const href = (entry: Entry) => `/${entry.cat}/${encodeURIComponent(entry.id)}/`;
 
 export const percent = (p: number) => {
     const value = p * 100;
@@ -16,7 +16,6 @@ export function titleCase(id: string) {
 
 export const tierName = (tier: string) => titleCase(tier.replace(/^tier_/, ""));
 
-/** Resolves `[[id]]` and `[[id|text]]`. */
 export function wikiText(text: string): Raw[] {
     return text.split(/(\[\[.+?\]\])/).map((part) => {
         const match = /^\[\[(.+?)(?:\|(.+))?\]\]$/.exec(part);
@@ -28,7 +27,7 @@ export function wikiText(text: string): Raw[] {
 }
 
 export const image = (entry: Entry, size: number) =>
-    html`<img src="./${entry.img}" alt="" width="${size}" height="${size}" loading="lazy" decoding="async" />`;
+    html`<img src="/${entry.img}" alt="" width="${size}" height="${size}" loading="lazy" decoding="async" />`;
 
 export const rarityClass = (entry: Entry) => (entry.rarity === undefined ? "" : `r${entry.rarity}`);
 
@@ -41,27 +40,22 @@ export function tile(entry: Entry): Raw {
 
 export const tiles = (entries: Entry[]) => html`<div class="tiles">${entries.map(tile)}</div>`;
 
-/** Icon plus linked name, for table cells. */
 export const inline = (entry: Entry) =>
     html`<a class="inline" href="${href(entry)}">${image(entry, 28)}<span>${entry.name}</span></a>`;
 
-/** A label above its value, for the stacked infoboxes. */
 export const cell = (label: string, value: Raw | string | number, hint = "") =>
     html`<div><dt>${hint ? html`<abbr title="${hint}">${label}</abbr>` : label}</dt><dd>${value}</dd></div>`;
 
-/** One row of cells of equal width. */
 export const cells = (...items: Raw[]) =>
     html`<dl class="cells" style="--n:${items.length}">${items}</dl>`;
 
 export const hexColor = (color: number) => `#${color.toString(16).padStart(6, "0").toUpperCase()}`;
 
-/** A hex code on its own color, with text dark or light enough to read. */
 export function swatchHex(color: number): Raw {
     const luma = 0.299 * (color >> 16) + 0.587 * ((color >> 8) & 255) + 0.114 * (color & 255);
     return html`<span class="hex" style="background:${hexColor(color)};color:${luma > 140 ? "#000" : "#fff"}">${hexColor(color)}</span>`;
 }
 
-/** A player holding or wearing the item, with a tab for each version of it. */
 export function heldViewer(entry: Entry, held: HeldImage[]): Raw {
     const verb = entry.cat === "gear" ? "worn" : "held";
     return html`<div class="held">
@@ -69,7 +63,7 @@ export function heldViewer(entry: Entry, held: HeldImage[]): Raw {
             (h, i) => html`<button type="button" role="tab" aria-selected="${i === 0 ? "true" : "false"}" data-held="${i}">${h.label}</button>`,
         )}</div>`}
         ${held.map((h, i) => html`<div data-held-panel="${i}" ${i > 0 && html`hidden`}>
-            <div class="held-img"><img src="./${h.src}" width="${Math.round(h.w / 1.46)}" height="${Math.round(h.h / 1.46)}" alt="${h.title} ${verb} by a player in the Basic Outfit" /></div>
+            <div class="held-img"><img src="/${h.src}" width="${Math.round(h.w / 1.46)}" height="${Math.round(h.h / 1.46)}" alt="${h.title} ${verb} by a player in the Basic Outfit" /></div>
             <p class="caption">${h.title} ${verb} by a player</p></div>`)}
     </div>`;
 }
@@ -108,17 +102,16 @@ export function section(title: string, body: Raw | Raw[] | false | undefined, id
 export function crumbs(cat: Category, group?: string): Raw {
     const kind = COSMETICS.find((c) => c.cat === cat && (!c.group || c.group === group));
     const parts: [string, string][] = kind
-        ? [["Cosmetics", "#/cosmetics"], [kind.name, cosmeticUrl(kind)]]
-        : [[categoryName(cat), `#/${cat}`]];
-    if (group && parts.at(-1)![0] !== group) parts.push([group, `#/group/${cat}/${encodeURIComponent(group)}`]);
-    return html`<nav class="crumbs" aria-label="Breadcrumb"><a href="#/">Wiki</a>${parts.map(
+        ? [["Cosmetics", "/cosmetics/"], [kind.name, cosmeticUrl(kind)]]
+        : [[categoryName(cat), `/${cat}/`]];
+    if (group && parts.at(-1)![0] !== group) parts.push([group, groupUrl(cat, group)]);
+    return html`<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Wiki</a>${parts.map(
         ([label, url]) => html` / <a href="${url}">${label}</a>`,
     )}</nav>`;
 }
 
 export const breadcrumbs = (entry: Entry) => crumbs(entry.cat, entry.group);
 
-/** The box of sibling links Fandom wikis put at the end of an article. */
 export function navbox(entry: Entry): Raw | false {
     const groups = groupBy(inCategory(entry.cat), (e) => e.group);
     const siblings = groups.get(entry.group) ?? [];
@@ -131,13 +124,11 @@ export function navbox(entry: Entry): Raw | false {
     </details>`;
 }
 
-/** A home page panel: pale frame, heading and content. */
 export const panel = (title: string, body: Raw) =>
     html`<section class="panel"><h2>${title}</h2>${body}</section>`;
 
 const MODE_STORAGE = "wiki-mode";
 
-/** The mode whose loot table to show: the reader's last choice when it applies here. */
 export function preferredMode(available: string[]): string {
     let saved: string | null = null;
     try {
@@ -155,7 +146,6 @@ export function modePicker(available: string[], selected: string): Raw {
         </select></label>`;
 }
 
-/** Renders `render(mode)` into `root` and re-renders when its picker changes. */
 export function mountPicker(root: HTMLElement, available: string[], render: (mode: string) => Raw) {
     const show = (mode: string) => {
         root.innerHTML = html`${modePicker(available, mode)}${render(mode)}`.value;

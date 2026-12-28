@@ -7,12 +7,12 @@
 
 :root {
     color-scheme: light;
-    --sky: #8cc65e;          /* page background */
-    --bar: #688f3b;          /* top bar */
+    --sky: #8cc65e;
+    --bar: #688f3b;
     --page: #e6f3d0;
     --panel: #d5e1bd;
     --edge-panel: #c3d1aa;
-    --green: #84ae50;        /* cards */
+    --green: #84ae50;
     --green-edge: #5c8335;
     --green-hover: #90bb5b;
     --button: #557a2e;
@@ -35,7 +35,6 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; color: var(--text); font: 16px/1.75 Roboto, Arial, sans-serif; background: var(--sky); min-height: 100vh; display: flex; flex-direction: column; }
-/* Game art behind the header that fades into the background colour. */
 body::before {
     content: ""; position: fixed; inset: 0 0 auto; height: 205px; z-index: -1;
     background: linear-gradient(transparent 35%, var(--sky)), url("/img/site/splash.png") center 12% / cover;
@@ -59,7 +58,6 @@ ul { padding-left: 24px; }
 .note { color: var(--muted); }
 .loading { text-align: center; padding: 80px; }
 
-/* Top bar */
 #header { display: contents; }
 .topbar { position: sticky; top: 0; z-index: 12; height: 46px; padding: 0 28px; background: var(--bar); display: grid; grid-template-columns: 1fr minmax(0, 440px) 1fr; align-items: center; gap: 16px; }
 .topbar-brand { display: flex; align-items: center; gap: 12px; font: 700 15px/1 var(--ui); color: #000; white-space: nowrap; }
@@ -76,7 +74,6 @@ ul { padding-left: 24px; }
 .suggestions small { margin-left: auto; color: var(--muted); }
 .play { justify-self: end; background: #000; color: #a5d46a; font: 700 12px/1 var(--ui); text-transform: uppercase; padding: 10px 16px; border-radius: 4px; }
 
-/* Wiki header */
 .community { width: 100%; max-width: 1236px; margin: 0 auto; padding: 48px 0 14px; display: flex; align-items: center; gap: 16px; }
 .community-logo { display: block; }
 .community-main { flex: 1; min-width: 0; }
@@ -98,7 +95,6 @@ ul { padding-left: 24px; }
 .community-tools > div > * + * { border-left: 1px solid var(--head); }
 .community-tools :is(a, button):hover, .community-tools [aria-pressed="true"] { background: #ffffff59; }
 
-/* Page */
 #main { flex: 1; width: 100%; max-width: 1236px; margin: 0 auto; }
 .wide #main, .wide .community { max-width: none; width: calc(100% - 48px); }
 .page { background: var(--page); border-radius: 3px 3px 0 0; padding: 26px 36px 40px; min-height: 70vh; }
@@ -109,7 +105,6 @@ blockquote { margin: 0 0 14px; padding: 2px 0 2px 14px; border-left: 4px solid v
 #footer p { margin: 0; }
 #footer a { color: #fff; text-decoration: underline; }
 
-/* Home */
 .home { display: grid; grid-template-columns: minmax(0, 824fr) minmax(0, 300fr); gap: 20px; margin-top: 24px; }
 .panel { background: var(--panel); border: 4px solid var(--edge-panel); border-radius: 4px; padding: 16px; margin-bottom: 18px; }
 .panel > h2 { margin: 0 0 8px; }
@@ -135,7 +130,6 @@ blockquote { margin: 0 0 14px; padding: 2px 0 2px 14px; border-left: 4px solid v
 a.card:hover, .tile:hover { background: var(--green-hover); text-decoration: none; }
 .card > b { font-size: 20px; line-height: 1.6; color: var(--on-green-link); }
 .card > :is(img, svg) { width: 100px; height: 100px; object-fit: contain; }
-/* The game's white icons carry no outline of their own. */
 .card > img[src$=".svg"] { filter: drop-shadow(1.5px 0 #000) drop-shadow(-1.5px 0 #000) drop-shadow(0 1.5px #000) drop-shadow(0 -1.5px #000); }
 .card > img:is([src*="face-"], [src*="m9-dual"], [src*="star"]) { filter: none; }
 .cards.links { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; }
@@ -147,7 +141,6 @@ a.card:hover, .tile:hover { background: var(--green-hover); text-decoration: non
 .event p { margin: 0 0 8px; }
 .event img { width: 30px; height: 30px; object-fit: contain; vertical-align: middle; }
 
-/* Tiles */
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 12px; }
 .tiles:has(> .wide-tile) { grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); }
 .tile { --edge: var(--green-edge); display: flex; flex-direction: column; background: var(--green); border-bottom: 4px solid var(--edge); border-radius: 4px; overflow: hidden; }
@@ -159,7 +152,6 @@ a.card:hover, .tile:hover { background: var(--green-hover); text-decoration: non
 .r0 { --edge: #8d8d8d !important; } .r1 { --edge: #5f6a55 !important; } .r2 { --edge: #0a8f2c !important; } .r3 { --edge: #0089a8 !important; }
 .r4 { --edge: #a022b5 !important; } .r5 { --edge: #c61014 !important; } .r6 { --edge: #d79a00 !important; }
 
-/* Infobox */
 .infobox { --edge: var(--button); float: right; width: 300px; margin: 0 0 20px 26px; background: var(--panel); border: 4px solid var(--edge-panel); border-radius: 4px; overflow: hidden; line-height: 1.5; }
 .infobox > h2 { margin: 0; padding: 9px 12px; font-size: 20px; text-align: center; background: var(--edge); color: #fff; border: 0; text-shadow: 0 1px 2px #0009; }
 .infobox > h3 { margin: 0; padding: 5px 12px; background: var(--green); color: #fff; font-size: 16px; text-align: center; text-shadow: 0 1px 2px #0007; }
@@ -167,7 +159,6 @@ a.card:hover, .tile:hover { background: var(--green-hover); text-decoration: non
 .infobox-img img { width: 220px; height: 220px; object-fit: contain; }
 .rarity { margin: 0; padding: 5px; text-align: center; font-weight: 700; color: #fff; background: var(--edge); }
 dl { margin: 0; }
-/* Outfit infobox: stacked, centred cells. */
 .skinbox { text-align: center; font-size: 13px; }
 .portrait { display: block; width: 260px; height: 260px; max-width: 100%; margin: 12px auto 6px; object-fit: contain; }
 .caption { margin: 0; padding: 0 12px 8px; font-style: italic; color: var(--muted); }
@@ -225,7 +216,6 @@ button:disabled { opacity: .6; cursor: default; }
 .seasons a { padding: 8px 14px; border-radius: 4px; background: var(--panel); color: var(--text); font-weight: 700; }
 .seasons a[aria-current] { background: var(--button); color: #fff; }
 
-/* Shop: spin crates and bundles */
 .crate-tabs { margin: 14px 0 20px; }
 .crate-tabs [aria-current] { outline: 4px solid var(--button); outline-offset: 2px; }
 .card > img[src*="loot-crate-"] { filter: none; }
@@ -236,7 +226,6 @@ button:disabled { opacity: .6; cursor: default; }
 .bundle .tile { width: 128px; }
 .bundle.target { outline: 4px solid var(--button); }
 
-/* Survivr Pass: levels across, one row per reward track */
 .track { margin-top: 14px; padding-bottom: 6px; }
 .track table { width: max-content; border-collapse: separate; border-spacing: 0; }
 .track th, .track td { border-width: 0 1px 1px 0; text-align: center; }
@@ -253,7 +242,6 @@ button:disabled { opacity: .6; cursor: default; }
 .viewer a { display: block; }
 .viewer img { display: block; width: 100%; height: auto; max-height: 420px; object-fit: contain; background: var(--green); }
 
-/* Effect previews */
 .effect-preview { background: #1b1f16; }
 .effect-preview canvas { display: block; width: 100%; max-width: 480px; margin: auto; aspect-ratio: 20 / 17; cursor: pointer; }
 .effect-controls { display: grid; justify-items: center; padding: 6px 12px; }
@@ -265,7 +253,6 @@ button:disabled { opacity: .6; cursor: default; }
 .effect-controls :focus-visible { outline-color: #fff; }
 .effect-controls .playing .play-icon, .effect-controls button:not(.playing) .pause-icon { display: none; }
 
-/* Download buttons */
 :is(dd, figure, .viewer a):has(> .download) { position: relative; }
 .download { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; background: #000a; color: #fff; }
 .download:hover { background: #000; filter: none; }
@@ -273,7 +260,6 @@ button:disabled { opacity: .6; cursor: default; }
 .sound + .download { top: 13px; right: 3px; }
 .download svg { width: 14px; height: 14px; }
 
-/* Article */
 .layouts { display: grid; gap: 18px; }
 figure { margin: 0; overflow: hidden; background: var(--panel); border: 4px solid var(--edge-panel); border-radius: 4px; }
 figure a { display: block; background: var(--green); }
@@ -333,7 +319,6 @@ th[aria-sort="descending"] button::after { content: " ▾"; } th[aria-sort="asce
     .topbar-brand b { display: none; }
     .community { padding-block: 24px 14px; flex-wrap: wrap; }
     .community-logo { width: 64px; height: 64px; }
-    /* Logo, name and tools share a row; the menus get their own below. */
     .community-main { display: contents; }
     .community-name { flex: 1; min-width: 0; font-size: 22px; }
     .menu { order: 1; width: 100%; margin: 0; display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 6px 10px; }

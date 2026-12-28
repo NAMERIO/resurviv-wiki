@@ -1,5 +1,5 @@
 import { mountAds, sideAds } from "../ads.ts";
-import { find, groupBy, inCategory, wiki } from "../data.ts";
+import { find, groupBy, groupUrl, inCategory, wiki } from "../data.ts";
 import diceIcon from "../assets/dice.svg";
 import traprushIcon from "../assets/traprush.png";
 import { DISCORD_URL, GAME_REPO_URL, GAME_URL, KOFI_URL, TRAPRUSH_URL, WIKI_REPO_URL, YOUTUBE_URL } from "../holders.ts";
@@ -7,27 +7,26 @@ import { html, Raw } from "../html.ts";
 import { href, panel, tiles } from "../ui.ts";
 import { loadReleases, releaseNotes } from "./guides.ts";
 
-const game = (file: string) => `./img/game/${file}`;
-const crates = `#/group/obstacles/${encodeURIComponent("Crates & Containers")}`;
+const game = (file: string) => `/img/game/${file}`;
+const crates = groupUrl("obstacles", "Crates & Containers");
 
-/** `[label, link, picture]`, most important first. */
 const cards = (): [string, string, string][] => [
-    ["Cosmetics", "#/cosmetics", game("loadout-outfit.svg")],
-    ["Maps & Modes", "#/modes", game("star.svg")],
-    ["Equipment", "#/gear", game("loot-pack-02.svg")],
-    ["Crates", crates, "./img/obstacles/crate_01.webp"],
-    ["Buildings", "#/buildings", "./img/buildings/house_red_01-roof.webp"],
-    ["Loot Tables", "#/loot", diceIcon],
-    ["Consumables", "#/healing", game("loot-medical-bandage.svg")],
-    ["Perks", "#/perks", `./${find("endless_ammo")?.img ?? "img/game/star.svg"}`],
-    ["Streak Perks", "#/streaks", `./${find("streak_rapid_fire")!.img}`],
-    ["Roles", "#/roles", "./img/items/outfitMedic.webp"],
-    ["Obstacles", "#/obstacles", "./img/obstacles/bush_01.webp"],
-    ["Spin Crates", "#/crates", `./${wiki.crates[0].img}`],
-    ["Bundles", "#/bundles", "./img/site/bundle.webp"],
-    ["Survivr Pass", "#/pass", game("face-thinking.svg")],
-    ["Changelog", "#/changelog", game("news.svg")],
-    ["How to Play", "#/how-to-play", "./img/items/outfitBase.webp"],
+    ["Cosmetics", "/cosmetics/", game("loadout-outfit.svg")],
+    ["Maps & Modes", "/modes/", game("star.svg")],
+    ["Equipment", "/gear/", game("loot-pack-02.svg")],
+    ["Crates", crates, "/img/obstacles/crate_01.webp"],
+    ["Buildings", "/buildings/", "/img/buildings/house_red_01-roof.webp"],
+    ["Loot Tables", "/loot/", diceIcon],
+    ["Consumables", "/healing/", game("loot-medical-bandage.svg")],
+    ["Perks", "/perks/", `/${find("endless_ammo")?.img ?? "img/game/star.svg"}`],
+    ["Streak Perks", "/streaks/", `/${find("streak_rapid_fire")!.img}`],
+    ["Roles", "/roles/", "/img/items/outfitMedic.webp"],
+    ["Obstacles", "/obstacles/", "/img/obstacles/bush_01.webp"],
+    ["Spin Crates", "/crates/", `/${wiki.crates[0].img}`],
+    ["Bundles", "/bundles/", "/img/site/bundle.webp"],
+    ["Survivr Pass", "/pass/", game("face-thinking.svg")],
+    ["Changelog", "/changelog/", game("news.svg")],
+    ["How to Play", "/how-to-play/", "/img/items/outfitBase.webp"],
 ];
 
 const card = ([label, url, src]: [string, string, string]) =>
@@ -63,16 +62,16 @@ export function home(): Raw {
                 ${panel("Resurviv Pages:", html`
                     <div class="cards two">
                         <div class="card event"><i>Today's Mode:</i><div data-event><p>Loading…</p></div></div>
-                        ${card(["Guns", "#/guns", game("loot-weapon-m9-dual.svg")])}
+                        ${card(["Guns", "/guns/", game("loot-weapon-m9-dual.svg")])}
                     </div>
                     <div class="cards">${cards().map(card)}</div>`)}
                 ${panel("Featured Buildings:", tiles(FEATURED.map(find).filter((e) => e !== undefined)))}
                 ${panel("All Buildings:", html`<dl class="index">${[...groupBy(inCategory("buildings"), (e) => e.group)].map(
-                    ([group, list]) => html`<dt><a href="#/group/buildings/${encodeURIComponent(group)}">${group}</a> <small>${list.length}</small></dt>
+                    ([group, list]) => html`<dt><a href="${groupUrl("buildings", group)}">${group}</a> <small>${list.length}</small></dt>
                         <dd>${list.map((e) => html`<a href="${href(e)}">${e.name}</a>`)}</dd>`,
                 )}</dl>`)}
                 ${panel("Quick Links:", html`<div class="cards links">
-                    ${card(["Play Resurviv", GAME_URL, "./img/obstacles/tree_01.webp"])}
+                    ${card(["Play Resurviv", GAME_URL, "/img/obstacles/tree_01.webp"])}
                     ${card(["TrapRush", TRAPRUSH_URL, traprushIcon])}
                     <a class="card" href="${DISCORD_URL}"><svg viewBox="0 0 24 24" width="100" height="100" fill="#fff" stroke="#000" stroke-width=".5" aria-hidden="true"><path d="${DISCORD_ICON}" /></svg><b>Discord</b></a>
                     <a class="card" href="${YOUTUBE_URL}"><svg viewBox="0 0 24 24" width="100" height="100" stroke="#000" stroke-width=".5" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="4.5" fill="#f00" /><path d="M9.7 8.3v7.4l6.3-3.7z" fill="#fff" /></svg><b>YouTube</b></a>
@@ -95,7 +94,7 @@ async function currentModes(): Promise<Raw> {
     const active = info.modes.filter((m) => m.enabled);
     return html`${active.map((m) => {
         const entry = find(`mode-${m.mapName}`);
-        return entry && html`<p><img src="./${entry.img}" alt="" width="34" height="34" /> <a href="${href(entry)}">${entry.name}</a> (${TEAMS[m.teamMode] ?? `Teams of ${m.teamMode}`})</p>`;
+        return entry && html`<p><img src="/${entry.img}" alt="" width="34" height="34" /> <a href="${href(entry)}">${entry.name}</a> (${TEAMS[m.teamMode] ?? `Teams of ${m.teamMode}`})</p>`;
     })}`;
 }
 
@@ -105,10 +104,10 @@ export function mountHome(root: HTMLElement) {
     const news = root.querySelector("[data-news]")!;
     currentModes()
         .then((modes) => (event.innerHTML = modes.value.trim() || "<p>No modes are open right now.</p>"))
-        .catch(() => (event.innerHTML = `<p><a href="#/modes">See all game modes</a></p>`));
+        .catch(() => (event.innerHTML = `<p><a href="/modes/">See all game modes</a></p>`));
     loadReleases()
         .then((list) => {
-            news.innerHTML = html`${list.slice(0, 4).map(releaseNotes)}<p><a href="#/changelog">Full changelog</a></p>`.value;
+            news.innerHTML = html`${list.slice(0, 4).map(releaseNotes)}<p><a href="/changelog/">Full changelog</a></p>`.value;
         })
         .catch(() => (news.innerHTML = "<p>The changelog could not be loaded.</p>"));
 }

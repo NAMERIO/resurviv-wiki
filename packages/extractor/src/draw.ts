@@ -4,12 +4,10 @@ import { type Canvas, createCanvas, type Image, loadImage, type SKRSContext2D } 
 import sharp from "sharp";
 import { imgPath, outDir, scaledSprites, spriteFile } from "./game.ts";
 
-/** A sprite placed in pixel space: x right, y down, 16px per game unit. */
 export interface Sprite {
     sprite: string;
     x: number;
     y: number;
-    /** Radians, clockwise. */
     rot: number;
     sx: number;
     sy: number;
@@ -20,7 +18,6 @@ export interface Sprite {
 
 interface Loaded {
     img: Image;
-    /** Size the game treats the sprite as having. */
     w: number;
     h: number;
 }
@@ -139,7 +136,6 @@ export async function saveWebp(canvas: Canvas, file: string, quality = 82) {
 
 const copied = new Set<string>();
 
-/** Copies a game image as-is and returns its site path. */
 export function copySprite(sprite: string): string | undefined {
     const file = spriteFile(sprite);
     if (!file) {
@@ -155,7 +151,6 @@ export function copySprite(sprite: string): string | undefined {
     return out;
 }
 
-/** Renders sprites onto a transparent canvas cropped to them, at a fixed scale. Returns its size. */
 export async function renderCropped(sprites: Sprite[], file: string, scale: number) {
     const box = mergeBoxes(await Promise.all(sprites.map(spriteBox)));
     if (!box) return undefined;
@@ -169,7 +164,6 @@ export async function renderCropped(sprites: Sprite[], file: string, scale: numb
     return { src: await saveWebp(canvas, file, 90), w, h };
 }
 
-/** Renders sprites onto a transparent square, scaled to fit but no larger than `minSpan` allows. */
 export async function renderIcon(sprites: Sprite[], file: string, size = 256, minSpan = 0) {
     const box = mergeBoxes(await Promise.all(sprites.map(spriteBox)));
     if (!box) return undefined;

@@ -5,7 +5,6 @@ import { css, drawSprite, saveWebp } from "./draw.ts";
 import { GameConfig, gameDir, generateMap, MapDefs, MapObjectDefs, mapTools } from "./game.ts";
 
 const MAX_EDGE = 2048;
-/** Pixels per game unit of a sprite at scale 1. */
 const PPU = 16;
 
 GlobalFonts.registerFromPath(path.join(gameDir, "client/public/fonts/roboto-condensed-latin-700-normal.woff2"), "Map Font");
@@ -20,7 +19,6 @@ function tracePath(ctx: SKRSContext2D, points: Vec[]) {
     ctx.closePath();
 }
 
-/** The shapes the in-game map shows for an object. Mirrors getMinimapRender in the game client. */
 function minimapShapes(type: string): { collider: any; scale?: number; color?: number }[] {
     const def = MapObjectDefs[type];
     if (def.map?.shapes) return def.map.shapes;
@@ -35,7 +33,6 @@ const layerOf = (type: string): number => {
     return def.type === "building" ? 750 + (def.zIdx ?? 0) : (def.img.zIdx ?? 0);
 };
 
-/** Generates one match's map and draws it like the in-game map. Mirrors renderMap in the game client. */
 async function renderMap(key: string): Promise<MapImage> {
     const { msg, terrain } = generateMap(key);
     const { collider, math, util, generateJaggedAabbPoints } = mapTools;
@@ -64,7 +61,6 @@ async function renderMap(key: string): Promise<MapImage> {
     };
 
     ctx.save();
-    // Game coordinates have y pointing up.
     ctx.setTransform(scale, 0, 0, -scale, 0, canvas.height);
     fill(colors.water, () => ctx.rect(0, 0, width, height));
     fill(colors.beach, () => tracePath(ctx, terrain.shore));
@@ -87,7 +83,6 @@ async function renderMap(key: string): Promise<MapImage> {
     ctx.stroke();
     patches(1);
 
-    // The Among Us ship is shown as its floor image instead of a plain shape.
     const pictured = (type: string) => !!MapDefs[key].gameMode.amongUsMode && type === "cafetria_01";
     const objects = msg.objects.filter((o: any) => MapObjectDefs[o.type].type !== "structure");
     for (const obj of objects.filter((o: any) => pictured(o.type))) {
@@ -142,11 +137,9 @@ async function renderMap(key: string): Promise<MapImage> {
     return { src: await saveWebp(canvas, `img/maps/${key}.webp`, 88), w: canvas.width, h: canvas.height };
 }
 
-/** map key -> picture of an example of that map. */
 export async function renderMaps(): Promise<Record<string, MapImage>> {
     const keys = Object.keys(MapDefs);
     const images: [string, MapImage][] = [];
-    // A few at a time, because each canvas takes about 16 MB.
     for (let i = 0; i < keys.length; i += 6) {
         images.push(...(await Promise.all(keys.slice(i, i + 6).map(async (key): Promise<[string, MapImage]> => [key, await renderMap(key)]))));
     }

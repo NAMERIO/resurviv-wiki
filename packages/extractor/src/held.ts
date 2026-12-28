@@ -2,7 +2,6 @@ import type { HeldImage } from "@resurviv-wiki/types";
 import { renderCropped, type Sprite } from "./draw.ts";
 import { GameObjectDefs, handPositions } from "./game.ts";
 
-/** Pixels per sprite unit, about 1.5 times the size the site shows them at. */
 const GUN_SCALE = 4;
 const GEAR_SCALE = 6;
 
@@ -25,11 +24,9 @@ function pose(gun: any) {
     return gun.isDual ? "dualRifle" : "rifle";
 }
 
-/** Mirrors `Gun.setType` and `updateVisuals` in the same file, for a player facing right. */
 function heldSprites(gun: any, skin?: any): Sprite[] {
     const world = gun.worldImg;
     const outfit = GameObjectDefs.outfitBase.skinImg;
-    // Shown whenever there is ammo in the gun; blasters only show it once charged.
     const loaded = gun.fireMode === "blaster" ? undefined : world.onLoadComplete;
     const hands = handPositions(pose(gun));
     const left = {
@@ -69,7 +66,6 @@ function heldSprites(gun: any, skin?: any): Sprite[] {
     ];
 }
 
-/** Mirrors `updateVisuals` for a player with fists out, facing up like the outfit portraits. */
 function wornSprites(def?: any, helmetTint?: number, handScale = 0.175): Sprite[] {
     const outfit = GameObjectDefs.outfitBase.skinImg;
     const hands = handPositions("fists");
@@ -90,7 +86,6 @@ function wornSprites(def?: any, helmetTint?: number, handScale = 0.175): Sprite[
     return layers.map((s) => ({ ...s, x: s.y, y: -s.x, rot: -Math.PI / 2 }));
 }
 
-/** The player the site's effect previews start with. The hands are sized between a match (0.175) and the loadout menu (0.205). */
 export const renderPlayer = () =>
     renderCropped(wornSprites(undefined, undefined, 0.19), "img/held/player.webp", GEAR_SCALE);
 
@@ -110,10 +105,9 @@ function pictures(id: string, def: any, name: string) {
             ...skins.map(([skinId, skin]) => render(`${id}-${skinId}`, skin.name, skin.name, heldSprites(def, skin), GUN_SCALE)),
         ];
     }
-    if (def.type === "backpack" && !def.level) return []; // The game does not draw it.
+    if (def.type === "backpack" && !def.level) return [];
     const list = [render(id, "Default", name, wornSprites(def), GEAR_SCALE)];
     const { baseTint, baseTintRed, baseTintBlue } = def.skinImg ?? {};
-    // Modes with a red and a blue team color the plain helmets.
     if (def.type === "helmet" && baseTintRed !== baseTint) {
         list.push(
             render(`${id}-red`, "Red Team", `${name} (Red Team)`, wornSprites(def, baseTintRed), GEAR_SCALE),

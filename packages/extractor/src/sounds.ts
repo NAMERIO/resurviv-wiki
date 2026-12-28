@@ -4,10 +4,6 @@ import type { Sound } from "@resurviv-wiki/types";
 import { MPEGDecoder } from "mpg123-decoder";
 import { gameDir, outDir, soundPaths } from "./game.ts";
 
-/**
- * The game's sounds are recorded at very different levels, and some (picking up clothes)
- * are barely audible on their own. Those are amplified to a common level.
- */
 const TARGET_RMS = 0.13;
 const MAX_GAIN = 8;
 
@@ -20,8 +16,8 @@ function wav(samples: Float32Array, rate: number): Buffer {
     out.writeUInt32LE(out.length - 8, 4);
     out.write("WAVEfmt ", 8);
     out.writeUInt32LE(16, 16);
-    out.writeUInt16LE(1, 20); // PCM
-    out.writeUInt16LE(1, 22); // Mono
+    out.writeUInt16LE(1, 20);
+    out.writeUInt16LE(1, 22);
     out.writeUInt32LE(rate, 24);
     out.writeUInt32LE(rate * 2, 28);
     out.writeUInt16LE(2, 32);
@@ -32,7 +28,6 @@ function wav(samples: Float32Array, rate: number): Buffer {
     return out;
 }
 
-/** Copies a game sound by the name defs use for it. */
 export async function copySound(name: string | undefined): Promise<Sound | undefined> {
     if (!name) return undefined;
     const file = soundPaths[name];

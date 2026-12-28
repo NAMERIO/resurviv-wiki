@@ -17,8 +17,20 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#688f3b" />
     <meta name="google-adsense-account" content="ca-pub-1712213211562891" />
-    <link rel="icon" type="image/png" href="./favicon.png" />
-    <link rel="preload" href="./data/wiki.json" as="fetch" crossorigin />
+    <script>
+      // Old addresses looked like /#/guns/ak47. Leading slashes are dropped so a link can't lead to another site.
+      function followOldLink() {
+        if (/^#\//.test(location.hash)) location.replace("/" + location.hash.replace(/^#[\/\\]+/, "").replace(/([^\/])$/, "$1/"));
+      }
+      followOldLink();
+      addEventListener("hashchange", followOldLink);
+      // Set before the page shows, so dark pages don't flash white.
+      try {
+        for (const name of ["dark", "wide"]) if (localStorage.getItem("wiki-" + name) === "1") document.documentElement.classList.add(name);
+      } catch {}
+    </script>
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="preload" href="/data/wiki.json" as="fetch" crossorigin />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>

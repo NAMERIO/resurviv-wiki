@@ -23,7 +23,6 @@ function grouped(entries: Entry[]): Raw {
     )}`;
 }
 
-/** One group of a category on its own page, e.g. only the crates. */
 export function groupPage(cat: Category, group: string): Raw | undefined {
     const entries = inCategory(cat).filter((e) => e.group === group);
     if (!entries.length) return undefined;
@@ -42,11 +41,11 @@ export function category(cat: Category): Raw {
             <h1>${info.name}</h1>
             <p>${info.blurb}.</p>
             <div class="cards four">${COSMETICS.map((kind) => html`<a class="card" href="${cosmeticUrl(kind)}">
-                <img src="./img/game/${kind.icon}.svg" alt="" width="100" height="100" /><b>${kind.name}</b><small>${cosmeticEntries(kind).length}</small></a>`)}</div>
+                <img src="/img/game/${kind.icon}.svg" alt="" width="100" height="100" /><b>${kind.name}</b><small>${cosmeticEntries(kind).length}</small></a>`)}</div>
             <section><h2>Where to get them</h2><div class="cards">
-                <a class="card" href="#/crates"><img src="./${wiki.crates[0].img}" alt="" width="100" height="100" /><b>Spin Crates</b></a>
-                <a class="card" href="#/bundles"><img src="./img/site/bundle.webp" alt="" width="100" height="100" /><b>Bundles</b></a>
-                <a class="card" href="#/pass"><img src="./img/game/face-thinking.svg" alt="" width="100" height="100" /><b>Survivr Pass</b></a>
+                <a class="card" href="/crates/"><img src="/${wiki.crates[0].img}" alt="" width="100" height="100" /><b>Spin Crates</b></a>
+                <a class="card" href="/bundles/"><img src="/img/site/bundle.webp" alt="" width="100" height="100" /><b>Bundles</b></a>
+                <a class="card" href="/pass/"><img src="/img/game/face-thinking.svg" alt="" width="100" height="100" /><b>Survivr Pass</b></a>
             </div></section>
         </main>`;
     }
@@ -60,7 +59,7 @@ export function category(cat: Category): Raw {
             <label>Filter <input type="search" data-filter placeholder="Type a name" /></label>
             ${rarities.length > 1 && html`<label>Rarity <select data-rarity><option value="">Any</option>
                 ${rarities.map((r) => html`<option value="${r}">${RARITIES[r]}</option>`)}</select></label>`}
-            ${cat === "modes" && html`<a href="#/loot">Loot tables</a>`}
+            ${cat === "modes" && html`<a href="/loot/">Loot tables</a>`}
         </div>
         <div data-results>${grouped(entries)}</div>
         ${cat === "guns" && gunTable(entries)}
@@ -102,7 +101,6 @@ export function mountCategory(root: HTMLElement, cat: Category) {
                 const a = key(x);
                 const b = key(y);
                 if (column === 0) return descending ? a.localeCompare(b) : b.localeCompare(a);
-                // Guns without the stat stay at the end in both directions.
                 const [p, q] = [value(a), value(b)];
                 if (Number.isNaN(p) || Number.isNaN(q)) return Number(Number.isNaN(p)) - Number(Number.isNaN(q));
                 return descending ? q - p : p - q;

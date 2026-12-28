@@ -45,7 +45,6 @@ export async function extractObstacles(used: Set<string>): Promise<ObstacleEntry
                 id,
                 cat: "obstacles",
                 group: OBSTACLE_GROUPS.find(([re]) => re.test(id))?.[1] ?? "Furniture & Props",
-                // In-game prompts read "a barrel"; as a page title that becomes "Barrel".
                 name: titleCase(localized(id)?.replace(/^(an?|the) /i, "") ?? base) + label,
                 img: img ?? "",
                 info: [{ title: "Stats", rows }],

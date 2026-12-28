@@ -5,7 +5,6 @@ import { gameDir, outDir } from "./game.ts";
 
 type Point = [x: number, y: number];
 
-/** Letters as pen strokes, to match the logo's rounded handwriting. 1 is the height of a letter. */
 const LETTERS: Record<string, { width: number; strokes: Point[][] }> = {
     W: { width: 1.12, strokes: [[[0, 0], [0.25, 1], [0.55, 0.25], [0.8, 1], [1.1, -0.04]]] },
     I: { width: 0.02, strokes: [[[0, 0], [0.02, 1]]] },
@@ -13,10 +12,8 @@ const LETTERS: Record<string, { width: number; strokes: Point[][] }> = {
 };
 const GAP = 0.36;
 
-/** The picture chat apps such as Discord show under a link to the wiki: the game's banner with "WIKI" added. */
 export async function renderBanner() {
     const art = await loadImage(path.join(gameDir, "client/public/img/github_banner.png"));
-    // Only the part around the logo: the whole banner is so wide that chat apps show it as a thin strip.
     const [cropX, cropWidth] = [337, 1400];
     const scale = 1200 / cropWidth;
     const canvas = createCanvas(1200, Math.floor(art.height * scale));
@@ -25,7 +22,6 @@ export async function renderBanner() {
     ctx.translate(-cropX, 0);
     ctx.drawImage(art, 0, 0);
 
-    // Below the logo, which is centered on x 1035 of the picture.
     const [center, top, height] = [1035, 482, 120];
     const word = [..."WIKI"];
     let x = center - ((word.reduce((sum, l) => sum + LETTERS[l].width, 0) + GAP * (word.length - 1)) * height) / 2;

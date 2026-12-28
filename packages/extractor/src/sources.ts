@@ -10,10 +10,8 @@ const PUBLIC = "client/public";
 
 const git = (...args: string[]) => execFileSync("git", ["-C", gameDir, ...args], { encoding: "utf8", maxBuffer: 1 << 26 }).trim();
 const read = (file: string) => fs.readFileSync(path.join(gameDir, file), "utf8");
-/** Only files in the repo can be linked to. */
 const tracked = new Set(git("ls-files", "client/public", "shared", "server").split("\n"));
 
-/** Top level keys of a file's definitions -> link to their line. */
 function definitions(...files: string[]): Map<string, string> {
     const found = new Map<string, string>();
     for (const file of files) {
@@ -33,7 +31,6 @@ const itemCode = definitions(
 const objectCode = definitions("shared/defs/mapObjectDefs.ts");
 const lobbyCode = definitions("shared/defs/miniGame.ts");
 
-/** Map key -> the file that defines it, read from the imports of mapDefs.ts. */
 const mapCode = new Map<string, string>();
 {
     const source = read("shared/defs/mapDefs.ts");
@@ -60,20 +57,17 @@ const imageFile = (sprite: string) => {
     return file && `${PUBLIC}/img/${file}`;
 };
 
-/** Images and sounds a definition names. */
 const defFiles = (def: any) => [
     ...strings(def).filter((s) => s.endsWith(".img")).map(imageFile),
     ...strings(def?.sound).map((s) => soundPaths[s] && `${PUBLIC}/${soundPaths[s]}`),
 ];
 
-/** Game files the wiki shows unchanged, or for sounds maybe louder and as WAV. */
 const copiedFiles = (entry: Entry) =>
     strings(entry).map((s) => {
         if (s.startsWith("img/game/")) return imageFile(path.basename(s).replace(/\.\w+$/, ""));
         if (s.startsWith("audio/")) return `${PUBLIC}/${s.replace(/\.wav$/, ".mp3")}`;
     });
 
-/** Links to the game's own files behind each page. Building variants each have their own list. */
 export function extractSources(entries: Entry[]): SourceData {
     const files: string[] = [];
     const index = new Map<string, number>();
