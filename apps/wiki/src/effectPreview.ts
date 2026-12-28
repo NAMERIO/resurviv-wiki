@@ -1,17 +1,17 @@
-import type { DeathEffect, DeathParticle, Range } from "@resurviv-wiki/types";
+import type { Effect, EffectParticle, Range } from "@resurviv-wiki/types";
 import { html, Raw } from "./html.ts";
 
 /** The view of a 1920px wide screen with the 1x scope, cropped to this size. */
-const WIDTH = 640;
-const HEIGHT = 360;
+const WIDTH = 320;
+const HEIGHT = 272;
 const ZOOM = 1920 / 2 / (28 * 16);
 const UNIT = 16 * ZOOM;
 const GRASS = "#80af49";
 const GRID = 16 * UNIT;
 
-/** Seconds the player stands before dying, and the pause after the effect ends. */
-const ALIVE = 0.9;
-const REST = 1;
+/** Seconds the player stands before dying, just long enough to be seen, and the pause after an effect ends. */
+const DEATH_LEAD = 0.25;
+const REST = 0.6;
 
 const PLAYER = "./img/held/player.webp";
 /** Pixels per sprite unit the extractor draws the player at. */
@@ -30,9 +30,9 @@ interface Sprite {
     h: number;
 }
 
-export const deathPreview = (name: string): Raw => html`<div class="death-preview">
-    <canvas data-death-preview role="img" aria-label="Animation of a player dying with the ${name} effect"></canvas>
-    <div class="death-controls"><input type="range" min="0" step="${STEP}" value="0" aria-label="Position in the animation" />
+export const effectPreview = (name: string, effect: Effect): Raw => html`<div class="effect-preview">
+    <canvas data-effect-preview role="img" aria-label="Animation of a player ${effect.emitter ? "using an item" : "dying"} with the ${name} effect"></canvas>
+    <div class="effect-controls"><input type="range" min="0" step="${STEP}" value="0" aria-label="Position in the animation" />
         <button type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path class="play-icon" d="M7 4v16l13-8z" /><path class="pause-icon" d="M6 4h4v16H6zm8 0h4v16h-4z" /></svg></button></div></div>`;
 
 const random = ([min, max]: Range) => min + Math.random() * (max - min);
@@ -87,7 +87,7 @@ class Particle {
     vy = 0;
     rot = 0;
     rotVel = 0;
-    readonly first: { vx: number; vy: number; rot: number; rotVel: number };
+    readonly first: { x: number; y: number; vx: number; vy: number; rot: number; rotVel: number };
     drag: number;
     rotDrag: number;
     life: number;
@@ -96,13 +96,19 @@ class Particle {
     age = 0;
     picture: Picture;
 
-    constructor(readonly def: DeathParticle, readonly sprite: Sprite) {
-        const angle = Math.random() * Math.PI * 2;
-        const speed = random([5, 15]);
+    /** `birth` is when it appears, in seconds after the effect starts. */
+    constructor(readonly def: EffectParticle, readonly sprite: Sprite, readonly birth = 0, emitter?: Effect["emitter"]) {
+        // Deaths throw them everywhere. Emitters place them around the player and send them up.
+        const angle = emitter ? -Math.PI / 2 : Math.random() * Math.PI * 2;
+        const speed = random(emitter?.speed ?? [5, 15]);
+        const around = Math.random() * Math.PI * 2;
+        const distance = Math.sqrt(Math.random()) * (emitter?.radius ?? 0);
         this.first = {
+            x: Math.cos(around) * distance,
+            y: Math.sin(around) * distance - (emitter ? 0.1 : 0),
             vx: Math.cos(angle) * speed,
             vy: Math.sin(angle) * speed,
-            rot: Math.random() * Math.PI * 2,
+            rot: random(emitter?.rot ?? [0, Math.PI * 2]),
             rotVel: random(def.rotVel) * (Math.random() < 0.5 ? -1 : 1),
         };
         this.life = random(def.life);
@@ -115,7 +121,7 @@ class Particle {
     }
 
     reset() {
-        Object.assign(this, this.first, { x: 0, y: 0, age: 0 });
+        Object.assign(this, this.first, { age: 0 });
     }
 
     step(dt: number) {
@@ -131,9 +137,10 @@ class Particle {
 
     draw(ctx: CanvasRenderingContext2D) {
         const t = this.age / this.life;
-        if (t >= 1) return;
+        if (t <= 0 || t >= 1) return;
+        const { fadeIn, alphaLerp, alpha } = this.def;
         ctx.save();
-        ctx.globalAlpha = remap(t, this.def.alphaLerp, this.def.alpha[0], this.def.alpha[1]);
+        ctx.globalAlpha = fadeIn && t < fadeIn[1] ? remap(t, fadeIn, 0, alpha[0]) : remap(t, alphaLerp, alpha[0], alpha[1]);
         ctx.translate(this.x * UNIT, this.y * UNIT);
         ctx.rotate(this.rot);
         const scale = remap(t, this.def.scaleLerp, this.start, this.end) * ZOOM;
@@ -146,18 +153,18 @@ function center(ctx: CanvasRenderingContext2D, picture: Picture, w: number, h: n
     ctx.drawImage(picture, -w / 2, -h / 2, w, h);
 }
 
-export async function mountDeathPreview(root: HTMLElement, effect: DeathEffect) {
-    const canvas = root.querySelector<HTMLCanvasElement>("[data-death-preview]");
+export async function mountEffectPreview(root: HTMLElement, effect: Effect) {
+    const canvas = root.querySelector<HTMLCanvasElement>("[data-effect-preview]");
     if (!canvas) return;
     const controls = canvas.nextElementSibling!;
     const button = controls.querySelector("button")!;
     const bar = controls.querySelector("input")!;
-    const ratio = Math.min(2, devicePixelRatio || 1);
+    const ratio = 2; // Sharp on phones, and where the box is wider than this view.
     canvas.width = WIDTH * ratio;
     canvas.height = HEIGHT * ratio;
     const ctx = canvas.getContext("2d")!;
 
-    const { particle, frames, count } = effect;
+    const { particle, frames, count, emitter } = effect;
     const [player, skull, sprites, pictures] = await Promise.all([
         load(PLAYER),
         sprite(SKULL, [0x5a5a5a, 0x5a5a5a]),
@@ -165,30 +172,35 @@ export async function mountDeathPreview(root: HTMLElement, effect: DeathEffect) 
         Promise.all((frames?.srcs ?? []).map((src) => sprite(`./${src}`))),
     ]);
 
-    const length = frames ? pictures.length / frames.fps : (particle?.life[1] ?? 0);
-    const end = ALIVE + length + REST;
+    const lead = emitter ? 0 : DEATH_LEAD;
+    const length = frames ? pictures.length / frames.fps : (emitter?.seconds ?? 0) + (particle?.life[1] ?? 0);
+    const end = lead + length + REST;
     bar.max = String(end);
 
     let particles: Particle[] = [];
     let time = 0;
     /** Steps the particles have taken. */
     let steps = 0;
-    /** A new death, with particles that fly another way. */
+    /** A new run, with particles that fly another way. */
     const restart = () => {
         time = 0;
         steps = 0;
         if (!particle) return;
-        const amount = Math.floor(random(count));
         // Images listed twice are picked twice as often.
-        particles = Array.from({ length: amount }, () => new Particle(particle, sprites[Math.floor(Math.random() * sprites.length)]));
+        const pick = () => sprites[Math.floor(Math.random() * sprites.length)];
+        particles = Array.from({ length: Math.floor(random(count)) }, () => new Particle(particle, pick()));
+        if (!emitter) return;
+        for (let at = 0; at < emitter.seconds; at += random(emitter.rate)) particles.push(new Particle(particle, pick(), at, emitter));
     };
     const moveParticles = () => {
-        const target = Math.max(0, Math.floor((time - ALIVE) / STEP));
+        const target = Math.max(0, Math.floor((time - lead) / STEP));
         if (target < steps) {
             for (const p of particles) p.reset();
             steps = 0;
         }
-        for (; steps < target; steps++) for (const p of particles) p.step(STEP);
+        for (; steps < target; steps++) {
+            for (const p of particles) if (p.birth <= steps * STEP) p.step(STEP);
+        }
     };
 
     const draw = () => {
@@ -204,15 +216,16 @@ export async function mountDeathPreview(root: HTMLElement, effect: DeathEffect) 
         ctx.fillRect(WIDTH * 0.2 + GRID, 0, 2, HEIGHT);
         ctx.fillRect(0, HEIGHT * 0.8, WIDTH, 2);
         ctx.translate(WIDTH / 2, HEIGHT / 2);
-        const since = time - ALIVE;
-        if (since < 0) {
+        const since = time - lead;
+        if (since < 0 || emitter) {
             // The hands reach over the front, so the picture's middle is not the player's.
             const w = (player.naturalWidth / PLAYER_SCALE) * ZOOM;
             const h = (player.naturalHeight / PLAYER_SCALE) * ZOOM;
             ctx.drawImage(player, -w / 2, -PLAYER_FRONT * ZOOM, w, h);
-            return;
+        } else {
+            center(ctx, skull.shades[0], skull.w * 0.4 * ZOOM, skull.h * 0.4 * ZOOM);
         }
-        center(ctx, skull.shades[0], skull.w * 0.4 * ZOOM, skull.h * 0.4 * ZOOM);
+        if (since < 0) return;
         for (const p of particles) p.draw(ctx);
         const frame = frames && pictures[Math.floor(since * frames.fps)];
         // The game draws these at a fixed size on screen, whatever the zoom.
@@ -227,7 +240,10 @@ export async function mountDeathPreview(root: HTMLElement, effect: DeathEffect) 
         // Long gaps, like a hidden tab, count as one slow frame.
         const dt = Math.min((now - last) / 1000, 0.05);
         last = now;
-        if (!dragging) {
+        if (!canvas.clientWidth) {
+            // Its tab is closed, so it waits at the start for when it opens.
+            if (time > 0) restart();
+        } else if (!dragging) {
             time += dt;
             if (time >= end) restart();
             draw();

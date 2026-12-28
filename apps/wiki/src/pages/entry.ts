@@ -1,7 +1,7 @@
-import type { BuildingEntry, BuildingVariant, Entry, ItemEntry, ItemMedia, LootData, ModeEntry, ObstacleEntry, SkinDetails } from "@resurviv-wiki/types";
+import type { BuildingEntry, BuildingVariant, Effect, Entry, ItemEntry, ItemMedia, LootData, ModeEntry, ObstacleEntry, SkinDetails } from "@resurviv-wiki/types";
 import { buildingsWith, find, flattenTier, groupBy, loadLoot, mapImage, modeKey, modes, obstaclesWithTier, RARITIES } from "../data.ts";
 import { fold, gunDamage, gunInfobox, gunLinks, gunTabs } from "./gun.ts";
-import { deathPreview, mountDeathPreview } from "../deathEffect.ts";
+import { effectPreview, mountEffectPreview } from "../effectPreview.ts";
 import { mountHolders } from "../holders.ts";
 import { html, Raw } from "../html.ts";
 import { player } from "../sound.ts";
@@ -72,6 +72,12 @@ function skinInfobox(entry: ItemEntry, skin: SkinDetails): Raw {
     </aside>`;
 }
 
+/** The picture of an effect, with a tab that plays it. */
+const effectViewer = (entry: ItemEntry, effect: Effect) => html`<div class="effect-viewer">
+    <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true" data-held="0">Item</button><button type="button" role="tab" aria-selected="false" data-held="1">Preview</button></div>
+    <div data-held-panel="0">${picture(entry)}</div>
+    <div data-held-panel="1" hidden>${effectPreview(entry.name, effect)}</div></div>`;
+
 /** The images, colors and sounds of a cosmetic or melee weapon. */
 function mediaBox(entry: ItemEntry, { images, sounds }: ItemMedia): Raw {
     const img = (src: string) => html`<img src="./${src}" alt="" width="48" height="48" loading="lazy" />`;
@@ -94,11 +100,10 @@ function mediaBox(entry: ItemEntry, { images, sounds }: ItemMedia): Raw {
 function item(entry: ItemEntry): Raw {
     const intro = html`<p><b>${entry.name}</b> is ${NOUNS[entry.cat]} in Resurviv.</p>`;
     const { skin, gun } = entry;
-    const box = skin ? skinInfobox(entry, skin) : gun ? gunInfobox(entry, gun) : infobox(entry, html`${picture(entry)}${entry.held && heldViewer(entry, entry.held)}`, entry.info, !!entry.media && mediaBox(entry, entry.media));
+    const box = skin ? skinInfobox(entry, skin) : gun ? gunInfobox(entry, gun) : infobox(entry, html`${entry.effect ? effectViewer(entry, entry.effect) : picture(entry)}${entry.held && heldViewer(entry, entry.held)}`, entry.info, !!entry.media && mediaBox(entry, entry.media));
     return frame(entry, box, [
         intro,
         entry.cat === "streaks" && html`<p>Pick it in your loadout, then deal damage to charge it. When it is ready, activate it by clicking its icon, or with a key you set in the game's settings. See all <a href="#/streaks">streak perks</a>.</p>`,
-        section("Preview", !!entry.deathEffect && deathPreview(entry.name)),
         section("How to get it", entry.sources && html`<ul>${entry.sources.map((s) => html`<li>${s.url ? html`<a href="${s.url}">${s.text}</a>` : s.text}</li>`)}</ul>`),
         section(gun ? "Skins" : "Related", entry.related && tiles(entry.related.map(find).filter((e) => e !== undefined))),
         html`<div data-loot></div>`,
@@ -124,7 +129,7 @@ async function mountItem(root: HTMLElement, entry: ItemEntry) {
     const holders = root.querySelector<HTMLElement>("[data-holders]");
     if (holders) mountHolders(holders, entry.id);
     mountHeld(root);
-    if (entry.deathEffect) mountDeathPreview(root, entry.deathEffect).catch(console.error);
+    if (entry.effect) mountEffectPreview(root, entry.effect).catch(console.error);
 
     const slot = root.querySelector<HTMLElement>("[data-loot]")!;
     const perMode = itemLoot(await loadLoot(), entry.id);

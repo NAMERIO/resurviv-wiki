@@ -1,8 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
-import type { DeathEffect, ItemMedia, MediaImage, NamedSound, Range } from "@resurviv-wiki/types";
+import type { Effect, EffectParticle, ItemMedia, MediaImage, NamedSound, Range } from "@resurviv-wiki/types";
 import { copySprite } from "./draw.ts";
-import { gameDir, mapTools, spriteFile } from "./game.ts";
+import { GameObjectDefs, gameDir, mapTools, spriteFile } from "./game.ts";
 import { copySound } from "./sounds.ts";
 
 interface Particle {
@@ -60,33 +60,55 @@ function range(body: string, key: string): Range {
     return result;
 }
 
-/** What the client's `addDeathEffect` in player.ts does with a death effect. */
-export function deathEffect(def: any): DeathEffect | undefined {
+const helper = (name: string) => new RegExp(`^function ${name}\\([\\s\\S]*?^\\}$`, "m").exec(source)?.[0] ?? "";
+/** The first of these texts that has the key. Definitions come before the helpers they override. */
+const having = (bodies: string[], key: string) => bodies.find((body) => new RegExp(`\\b${key}: `).test(body)) ?? "";
+const files = (sprites: string[]) => sprites.flatMap((s) => (spriteFile(s) ? [copySprite(s)!] : []));
+
+function motion(name: string): EffectParticle {
+    const def = definition(name);
+    const bodies = [def[0], ...(def[1] ? [helper(def[1])] : [])];
+    const block = (key: string) => new RegExp(`\\b${key}: \\{[\\s\\S]*?\\n {8}\\}`).exec(having(bodies, key))?.[0] ?? "";
+    const [scale, alpha, alphaIn] = [block("scale"), block("alpha"), block("alphaIn")];
+    const read = (key: string) => range(having(bodies, key), key);
+    return {
+        srcs: files([...having(bodies, "image").matchAll(/"([^"]+\.img)"/g)].map((m) => m[1])),
+        colors: particle(name).colors,
+        life: read("life"),
+        drag: read("drag"),
+        rotVel: read("rotVel"),
+        scaleStart: range(scale, "start"),
+        scaleEnd: range(scale, "end"),
+        scaleLerp: range(scale, "lerp"),
+        alpha: [range(alpha, "start")[0], range(alpha, "end")[0]],
+        alphaLerp: range(alpha, "lerp"),
+        ...(alphaIn && { fadeIn: range(alphaIn, "lerp") }),
+    };
+}
+
+/** Values of the emitters heal and adrenaline effects use. */
+function emitter(name: string, seconds: number): Effect["emitter"] {
+    const def = new RegExp(`^ {4}${name}: (create(?:Heal|Boost)Emitter)\\(\\{[\\s\\S]*?\\}\\),$`, "m").exec(source);
+    if (!def) throw new Error(`Emitter ${name} not found in the game's particles.ts`);
+    // The adrenaline helper builds on the healing one.
+    const bodies = [def[0], helper(def[1]), helper("createHealEmitter")];
+    const read = (key: string) => range(having(bodies, key), key);
+    return { seconds, rate: read("rate"), radius: read("radius")[0], speed: read("speed"), rot: read("rot") };
+}
+
+/** What the client does with an effect: `addDeathEffect` and the item emitter in player.ts. */
+export function itemEffect(def: any): Effect | undefined {
+    if (def.type === "heal_effect" || def.type === "boost_effect") {
+        const { useTime } = GameObjectDefs[def.type === "heal_effect" ? "bandage" : "soda"];
+        return { count: [0, 0], particle: motion(def.emitter), emitter: emitter(def.emitter, useTime) };
+    }
     if (def.type !== "death_effect") return undefined;
-    const files = (sprites: string[]) => sprites.flatMap((s) => (spriteFile(s) ? [copySprite(s)!] : []));
     if (def.isParticle === false && def.sprites?.length) {
         // The game advances this many frames per 60th of a second.
         return { count: [0, 0], frames: { srcs: files(def.sprites), fps: (def.animationSpeed ?? 0.15) * 60, scale: def.animationScale ?? 1 } };
     }
     if (def.particleCount === 0) return { count: [0, 0] };
-    const body = definition(def.particle)[0];
-    const block = (key: string) => new RegExp(`\\b${key}: \\{[\\s\\S]*?\\n {8}\\}`).exec(body)?.[0] ?? "";
-    const [scale, alpha] = [block("scale"), block("alpha")];
-    return {
-        count: [def.minParticles ?? 30, def.maxParticles ?? 35],
-        particle: {
-            srcs: files([...body.matchAll(/"([^"]+\.img)"/g)].map((m) => m[1])),
-            colors: particle(def.particle).colors,
-            life: range(body, "life"),
-            drag: range(body, "drag"),
-            rotVel: range(body, "rotVel"),
-            scaleStart: range(scale, "start"),
-            scaleEnd: range(scale, "end"),
-            scaleLerp: range(scale, "lerp"),
-            alpha: [range(alpha, "start")[0], range(alpha, "end")[0]],
-            alphaLerp: range(alpha, "lerp"),
-        },
-    };
+    return { count: [def.minParticles ?? 30, def.maxParticles ?? 35], particle: motion(def.particle) };
 }
 
 const MELEE_SOUNDS: [key: string, label: string][] = [

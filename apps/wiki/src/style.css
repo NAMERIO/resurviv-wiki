@@ -247,23 +247,23 @@ button:disabled { opacity: .6; cursor: default; }
 .track .tile-img { height: 92px; } .track .tile-img img { height: 76px; }
 .track .premium th { background: #a87400; } .track .premium td { background: #d79a0033; }
 .variants { margin-bottom: 18px; }
-.viewer .tabs { gap: 0; }
-.viewer .tabs button { flex: 1; border-radius: 0; padding: 8px 4px; background: var(--edge-panel); }
-.viewer .tabs button[aria-selected="true"] { background: var(--green); color: #fff; }
+:is(.viewer, .effect-viewer) .tabs { gap: 0; }
+:is(.viewer, .effect-viewer) .tabs button { flex: 1; border-radius: 0; padding: 8px 4px; background: var(--edge-panel); }
+:is(.viewer, .effect-viewer) .tabs button[aria-selected="true"] { background: var(--green); color: #fff; }
 .viewer a { display: block; }
 .viewer img { display: block; width: 100%; height: auto; max-height: 420px; object-fit: contain; background: var(--green); }
 
-/* Death effect preview */
-.death-preview { max-width: 648px; overflow: hidden; background: #1b1f16; border: 4px solid var(--edge-panel); border-radius: 4px; }
-.death-preview canvas { display: block; width: 100%; aspect-ratio: 16 / 9; cursor: pointer; }
-.death-controls { display: grid; justify-items: center; padding: 6px 12px; }
-.death-controls input { --bar: linear-gradient(90deg, #a5d46a var(--played, 0%), #ffffff4d 0); appearance: none; width: 100%; height: 20px; margin: 0; background: var(--bar) center / 100% 5px no-repeat; cursor: pointer; touch-action: none; }
-.death-controls input::-webkit-slider-thumb { appearance: none; width: 15px; height: 15px; border-radius: 50%; background: #fff; }
-.death-controls input::-moz-range-thumb { width: 15px; height: 15px; border: 0; border-radius: 50%; background: #fff; }
-.death-controls button { display: grid; place-items: center; width: 40px; height: 34px; padding: 0; background: none; }
-.death-controls button:hover { background: #ffffff26; filter: none; }
-.death-controls :focus-visible { outline-color: #fff; }
-.death-controls .playing .play-icon, .death-controls button:not(.playing) .pause-icon { display: none; }
+/* Effect previews */
+.effect-preview { background: #1b1f16; }
+.effect-preview canvas { display: block; width: 100%; max-width: 480px; margin: auto; aspect-ratio: 20 / 17; cursor: pointer; }
+.effect-controls { display: grid; justify-items: center; padding: 6px 12px; }
+.effect-controls input { --bar: linear-gradient(90deg, #a5d46a var(--played, 0%), #ffffff4d 0); appearance: none; width: 100%; height: 20px; margin: 0; background: var(--bar) center / 100% 5px no-repeat; cursor: pointer; touch-action: none; }
+.effect-controls input::-webkit-slider-thumb { appearance: none; width: 15px; height: 15px; border-radius: 50%; background: #fff; }
+.effect-controls input::-moz-range-thumb { width: 15px; height: 15px; border: 0; border-radius: 50%; background: #fff; }
+.effect-controls button { display: grid; place-items: center; width: 40px; height: 34px; padding: 0; background: none; }
+.effect-controls button:hover { background: #ffffff26; filter: none; }
+.effect-controls :focus-visible { outline-color: #fff; }
+.effect-controls .playing .play-icon, .effect-controls button:not(.playing) .pause-icon { display: none; }
 
 /* Download buttons */
 :is(dd, figure, .viewer a):has(> .download) { position: relative; }

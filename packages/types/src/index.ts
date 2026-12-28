@@ -164,7 +164,7 @@ export interface ItemMedia {
 export type Range = [min: number, max: number];
 
 /** How the game moves and fades one kind of particle. `Lerp` is the part of its life a change happens in. */
-export interface DeathParticle {
+export interface EffectParticle {
     /** Picked from at random. Images the game picks more often are repeated. */
     srcs: string[];
     /** Darkest and brightest. */
@@ -177,12 +177,26 @@ export interface DeathParticle {
     scaleLerp: Range;
     alpha: [start: number, end: number];
     alphaLerp: Range;
+    /** Fades in during this part of its life. */
+    fadeIn?: Range;
 }
 
-/** A death effect either throws particles or plays frames, or shows nothing. */
-export interface DeathEffect {
+/** What a death, heal or adrenaline effect does in the game: throw particles, play frames or show nothing. */
+export interface Effect {
+    /** Particles thrown at once. */
     count: Range;
-    particle?: DeathParticle;
+    particle?: EffectParticle;
+    /** Set when particles keep appearing around a player who uses an item, and rise. */
+    emitter?: {
+        /** How long the item takes to use. */
+        seconds: number;
+        /** Seconds between particles. */
+        rate: Range;
+        radius: number;
+        speed: Range;
+        /** Rotation they start with. */
+        rot: Range;
+    };
     frames?: { srcs: string[]; fps: number; scale: number };
 }
 
@@ -202,7 +216,8 @@ export interface ItemEntry extends EntryBase {
     gun?: GunDetails;
     /** Set for melee weapons, emotes and cosmetics. */
     media?: ItemMedia;
-    deathEffect?: DeathEffect;
+    /** Set for death, heal and adrenaline effects. */
+    effect?: Effect;
 }
 
 export interface BuildingView {

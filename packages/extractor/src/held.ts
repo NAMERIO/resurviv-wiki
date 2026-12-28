@@ -90,7 +90,7 @@ function wornSprites(def?: any, helmetTint?: number, handScale = 0.175): Sprite[
     return layers.map((s) => ({ ...s, x: s.y, y: -s.x, rot: -Math.PI / 2 }));
 }
 
-/** The player the site's death effect previews start with. The hands are sized between a match (0.175) and the loadout menu (0.205). */
+/** The player the site's effect previews start with. The hands are sized between a match (0.175) and the loadout menu (0.205). */
 export const renderPlayer = () =>
     renderCropped(wornSprites(undefined, undefined, 0.19), "img/held/player.webp", GEAR_SCALE);
 
