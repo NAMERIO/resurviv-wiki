@@ -3,6 +3,7 @@ import path from "node:path";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import sharp from "sharp";
 import type { Release, WikiData } from "@resurviv-wiki/types";
+import { renderBanner } from "./banner.ts";
 import { extractBuildings, reachableTypes } from "./buildings.ts";
 import { copySprite, missingSprites, saveWebp } from "./draw.ts";
 import { GameConfig, GameObjectDefs, gameDir, gameVersion, MapDefs, outDir } from "./game.ts";
@@ -84,6 +85,7 @@ for (const [id, x, y, size] of [["outfitSasuke", 0, 0, 150], ["outfitSakura", 10
     group.getContext("2d").drawImage(await loadImage(path.join(outDir, `img/items/${id}.webp`)), x, y, size, size);
 }
 await saveWebp(group, "img/site/bundle.webp", 90);
+await renderBanner();
 
 // Icons the site's own chrome and home page use.
 for (const sprite of [
