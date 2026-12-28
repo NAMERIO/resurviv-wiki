@@ -11,6 +11,7 @@ import { lootPage } from "./pages/loot.ts";
 import { bundles, mountBundles, spinCrates } from "./pages/shop.ts";
 import { mountSounds } from "./sound.ts";
 import { href, image, tiles } from "./ui.ts";
+import { countVisit, totalVisits } from "./visits.ts";
 
 const main = document.getElementById("main")!;
 
@@ -71,12 +72,19 @@ function renderChrome() {
             <nav class="menu" aria-label="Main">${MENUS.map(
                 ([name, links]) => html`<details name="menu"><summary>${name}</summary><div>${links.map(([label, url]) => html`<a href="${url}">${label}</a>`)}</div></details>`,
             )}</nav></div>
-        <div class="community-tools"><p><b>${wiki.entries.length.toLocaleString()}</b> pages</p>
+        <div class="community-tools"><p><b>${wiki.entries.length.toLocaleString()}</b> pages</p><p data-visits hidden></p>
             <div><a href="#/random" title="Random page" aria-label="Random page">${icon("shuffle")}</a><button type="button" data-dark title="Dark theme" aria-label="Dark theme">${icon("moon")}</button><button type="button" data-wide title="Full width" aria-label="Full width">${icon("expand")}</button></div>
         </div>
     </div>`.value;
     document.getElementById("footer")!.innerHTML = html`<p>Made from the files of <a href="${GAME_REPO_URL}">resurviv</a> ${wiki.gameVersion}, licensed GPL-3.0.
         <a href="./attribution.txt">Artwork credits</a>. <a href="${GAME_URL}/privacy.html">Privacy policy</a>. <a href="${WIKI_REPO_URL}">Wiki source</a>.</p>`.value;
+    const visits = document.querySelector<HTMLElement>("[data-visits]")!;
+    totalVisits()
+        .then((total) => {
+            visits.innerHTML = html`<b>${total.toLocaleString()}</b> ${total === 1 ? "visit" : "visits"}`.value;
+            visits.hidden = false;
+        })
+        .catch(() => {}); // Stays hidden without a number.
     bindToggle("[data-dark]", "dark");
     bindToggle("[data-wide]", "wide");
 
@@ -235,6 +243,7 @@ try {
     mountSounds();
     addEventListener("hashchange", route);
     await route();
+    countVisit();
 } catch (error) {
     console.error(error);
     main.innerHTML = `<main class="page"><h1>The wiki could not be loaded</h1><p>Check your connection and reload the page.</p></main>`;
