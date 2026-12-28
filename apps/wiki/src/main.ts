@@ -2,6 +2,7 @@ import type { Category } from "@resurviv-wiki/types";
 import "./style.css";
 import { CATEGORIES, COSMETICS, cosmeticUrl, find, loadWiki, PRIVATE_LOBBY, wiki } from "./data.ts";
 import { html, Raw } from "./html.ts";
+import { mountDownloads } from "./download.ts";
 import { DISCORD_URL, GAME_REPO_URL, GAME_URL, WIKI_REPO_URL } from "./holders.ts";
 import { category, groupPage, mountCategory } from "./pages/category.ts";
 import { entryPage, mountEntry } from "./pages/entry.ts";
@@ -242,6 +243,7 @@ try {
     await loadWiki();
     renderChrome();
     mountSounds();
+    mountDownloads(main);
     addEventListener("hashchange", route);
     await route();
     countVisit();
