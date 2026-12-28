@@ -139,13 +139,13 @@ const DETAILS: Record<string, Details> = {
     },
     bot_duel_easy: {
         about: ["Fight a bot one on one to practice. Rounds keep going until you leave."],
-        rows: [["Difficulty", "Easy, medium or hard"]],
+        rows: [["Difficulty", "Cluck Cluck, Regular, Sweat or Final Boss"]],
     },
 };
 
 export function extractPrivateModes(maps: ModeEntry[]): ModeEntry[] {
     return Object.keys(defs)
-        .filter((id) => !/^bot_duel_(medium|hard)$/.test(id))
+        .filter((id) => !/^bot_duel_(medium|hard|toxic)$/.test(id))
         .map((id): ModeEntry => {
             const def = defs[id];
             const details = DETAILS[id];
