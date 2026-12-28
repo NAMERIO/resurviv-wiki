@@ -130,8 +130,6 @@ blockquote { margin: 0 0 14px; padding: 2px 0 2px 14px; border-left: 4px solid v
 a.card:hover, .tile:hover { background: var(--green-hover); text-decoration: none; }
 .card > b { font-size: 20px; line-height: 1.6; color: var(--on-green-link); }
 .card > :is(img, svg) { width: 100px; height: 100px; object-fit: contain; }
-.card > img[src$=".svg"] { filter: drop-shadow(1.5px 0 #000) drop-shadow(-1.5px 0 #000) drop-shadow(0 1.5px #000) drop-shadow(0 -1.5px #000); }
-.card > img:is([src*="face-"], [src*="m9-dual"], [src*="star"]) { filter: none; }
 .cards.links { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; }
 .links .card { min-height: 92px; }
 .links .card > b { font-size: 14px; }
@@ -218,7 +216,6 @@ button:disabled { opacity: .6; cursor: default; }
 
 .crate-tabs { margin: 14px 0 20px; }
 .crate-tabs [aria-current] { outline: 4px solid var(--button); outline-offset: 2px; }
-.card > img[src*="loot-crate-"] { filter: none; }
 .bundles { display: flex; flex-wrap: wrap; gap: 16px; }
 .bundle { padding: 10px 12px 12px; margin: 0; background: var(--panel); border-radius: 4px; max-width: 100%; }
 .bundle h3 { margin: 0 0 8px; }
@@ -338,3 +335,5 @@ th[aria-sort="descending"] button::after { content: " ▾"; } th[aria-sort="asce
     .menu summary { font-size: 11px; }
     .menu summary::after { margin-left: 4px; }
 }
+.ticket { width: 64px; height: 64px; object-fit: contain; float: left; margin: 0 14px 6px 0; }
+p:has(> .ticket) { display: flow-root; }

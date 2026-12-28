@@ -45,7 +45,7 @@ export function category(cat: Category): Raw {
             <section><h2>Where to get them</h2><div class="cards">
                 <a class="card" href="/crates/"><img src="/${wiki.crates[0].img}" alt="" width="100" height="100" /><b>Spin Crates</b></a>
                 <a class="card" href="/bundles/"><img src="/img/site/bundle.webp" alt="" width="100" height="100" /><b>Bundles</b></a>
-                <a class="card" href="/pass/"><img src="/img/game/face-thinking.svg" alt="" width="100" height="100" /><b>Survivr Pass</b></a>
+                <a class="card" href="/pass/"><img src="/img/game/pass-premium-badge.svg" alt="" width="100" height="100" /><b>Survivr Pass</b></a>
             </div></section>
         </main>`;
     }

@@ -5,6 +5,7 @@ import { gunDetails } from "./guns.ts";
 import { heldImages } from "./held.ts";
 import { itemEffect, itemMedia } from "./media.ts";
 import { localized, titleCase } from "./names.ts";
+import { shop } from "./shop.ts";
 import { copySound } from "./sounds.ts";
 
 const round = (n: number, digits = 2) => String(Number(n.toFixed(digits)));
@@ -52,6 +53,10 @@ for (const box of Object.values(lootBoxDefs)) {
 for (const [id, bundle] of Object.entries(bundleDefs)) {
     for (const item of bundle.items) addSource(item, `${bundle.name}, a bundle for ${bundle.price} GP`, `/bundles/${id}/`);
 }
+
+for (const { id, price } of shop.melee) addSource(id, `Weekly Melee in the Vault, for ${price} GP`, "/vault/");
+for (const id of shop.wheel) addSource(id, "Weekly Wheel in the Vault", "/vault/");
+for (const { item } of shop.gifts.rewards) if (item) addSource(item, "5 Days of Gifts, winter 2026", "/shop/");
 
 const CRATE_ADS: Record<string, number> = { loot_box_04: 5 };
 

@@ -22,9 +22,10 @@ const cards = (): [string, string, string][] => [
     ["Streak Perks", "/streaks/", `/${find("streak_rapid_fire")!.img}`],
     ["Roles", "/roles/", "/img/items/outfitMedic.webp"],
     ["Obstacles", "/obstacles/", "/img/obstacles/bush_01.webp"],
+    ["Shop", "/shop/", game("shop_icon.svg")],
     ["Spin Crates", "/crates/", `/${wiki.crates[0].img}`],
     ["Bundles", "/bundles/", "/img/site/bundle.webp"],
-    ["Survivr Pass", "/pass/", game("face-thinking.svg")],
+    ["Survivr Pass", "/pass/", game("pass-premium-badge.svg")],
     ["Changelog", "/changelog/", game("news.svg")],
     ["How to Play", "/how-to-play/", "/img/items/outfitBase.webp"],
 ];
@@ -73,8 +74,8 @@ export function home(): Raw {
                 ${panel("Quick Links:", html`<div class="cards links">
                     ${card(["Play Resurviv", GAME_URL, "/img/obstacles/tree_01.webp"])}
                     ${card(["TrapRush", TRAPRUSH_URL, traprushIcon])}
-                    <a class="card" href="${DISCORD_URL}"><svg viewBox="0 0 24 24" width="100" height="100" fill="#fff" stroke="#000" stroke-width=".5" aria-hidden="true"><path d="${DISCORD_ICON}" /></svg><b>Discord</b></a>
-                    <a class="card" href="${YOUTUBE_URL}"><svg viewBox="0 0 24 24" width="100" height="100" stroke="#000" stroke-width=".5" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="4.5" fill="#f00" /><path d="M9.7 8.3v7.4l6.3-3.7z" fill="#fff" /></svg><b>YouTube</b></a>
+                    <a class="card" href="${DISCORD_URL}"><svg viewBox="0 0 24 24" width="100" height="100" fill="#fff" aria-hidden="true"><path d="${DISCORD_ICON}" /></svg><b>Discord</b></a>
+                    <a class="card" href="${YOUTUBE_URL}"><svg viewBox="0 0 24 24" width="100" height="100" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="4.5" fill="#f00" /><path d="M9.7 8.3v7.4l6.3-3.7z" fill="#fff" /></svg><b>YouTube</b></a>
                     ${card(["Ko-fi", KOFI_URL, game("icon_kofi.png")])}
                     ${card(["Game Code", GAME_REPO_URL, game("icon_github.svg")])}
                     ${card(["Wiki Code", WIKI_REPO_URL, game("icon_github.svg")])}

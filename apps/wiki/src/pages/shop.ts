@@ -4,10 +4,10 @@ import { html, Raw } from "../html.ts";
 import { percent, tile, tiles } from "../ui.ts";
 
 const crumbs = (name: string) =>
-    html`<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Wiki</a> / <a href="/cosmetics/">Cosmetics</a> / ${name}</nav>`;
+    html`<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Wiki</a> / <a href="/shop/">Shop</a> / ${name}</nav>`;
 
 const known = (ids: string[]) => ids.map(find).filter((e) => e !== undefined);
-const gp = (amount: number) => `${amount.toLocaleString()} GP`;
+export const gp = (amount: number) => `${amount.toLocaleString()} GP`;
 
 const cost = (crate: SpinCrate) => (crate.ads ? `Free after ${crate.ads} ads` : gp(crate.price));
 

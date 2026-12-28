@@ -10,7 +10,7 @@ if (!fs.existsSync(path.join(gameDir, "shared/defs/mapObjectDefs.ts"))) {
     throw new Error(`No resurviv checkout at ${gameDir}. Set GAME_DIR to its path.`);
 }
 
-const load = (file: string) => import(pathToFileURL(path.join(gameDir, file)).href);
+export const load = (file: string) => import(pathToFileURL(path.join(gameDir, file)).href);
 
 // The game rolls and remembers some building sizes as it loads. Seeding that keeps the example maps
 // the same on every run.

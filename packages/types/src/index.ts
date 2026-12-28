@@ -266,6 +266,25 @@ export interface Bundle {
     items: string[];
 }
 
+export interface Shop {
+    melee: { id: string; price: number }[];
+    meleeStock: number;
+    wheel: string[];
+    wheelLevel: number;
+    gifts: { start: number; end: number; rewards: { item?: string; gp?: number }[] };
+    ticketEnd: number;
+    sideQuests: { title: string; gp: number }[];
+    adGp: number;
+    adsPerDay: number;
+    socialGp: number;
+    market: {
+        maxPrice: number;
+        hours: number;
+        startShare: number;
+        values: { rarity: number; value: number }[];
+    };
+}
+
 export interface MapImage {
     src: string;
     w: number;
@@ -276,6 +295,7 @@ export interface WikiData {
     maps: Record<string, MapImage>;
     crates: SpinCrate[];
     bundles: Bundle[];
+    shop: Shop;
     passes: PassSeason[];
     gameVersion: string;
     entries: Entry[];

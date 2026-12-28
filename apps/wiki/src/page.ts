@@ -7,6 +7,7 @@ import { changelog, howToPlay, pass } from "./pages/guides.ts";
 import { home, mountHome } from "./pages/home.ts";
 import { lootPage } from "./pages/loot.ts";
 import { bundles, mountBundles, spinCrates } from "./pages/shop.ts";
+import { goldenPotatoes, market, shop, vault } from "./pages/shopGuides.ts";
 import { href, tiles } from "./ui.ts";
 
 export interface Page {
@@ -95,11 +96,19 @@ async function resolve(parts: string[], query: URLSearchParams): Promise<Page | 
         case "pass": {
             const body = pass(second);
             return body && {
-                title: second ? `Survivr Pass Season ${second}` : "Survivr Pass", body,
+                title: second ? `Survivr Pass Season ${second}` : "Survivr Pass", body, image: "img/game/pass-premium-badge.svg",
                 description: "Every reward of the Survivr Pass in ReSurviv, level by level.",
                 canonical: second === String(wiki.passes[0].season) ? "/pass/" : undefined,
             };
         }
+        case "shop":
+            return second ? undefined : { title: "Shop", body: shop(), image: "img/game/shop_icon.svg", description: "Everything in ReSurviv's shop: bundles, spin crates, the Vault, the market, auctions and events." };
+        case "gp":
+            return second ? undefined : { title: "Golden Potatoes (GP)", body: goldenPotatoes(), image: "img/game/currency-potato-sack.svg", description: "What GP is in ReSurviv, every way to earn it for free and what to spend it on." };
+        case "vault":
+            return second ? undefined : { title: "Vault", body: vault(), image: "img/game/vault-icon.png", description: "The Weekly Melee and the free Weekly Wheel in ReSurviv's Vault, with every item you can get." };
+        case "market":
+            return second ? undefined : { title: "Market and Auctions", body: market(), image: "img/game/shop_icon.svg", description: "How to buy, sell and auction cosmetics for GP in ReSurviv." };
         case "crates": {
             const crate = second ? wiki.crates.find((c) => c.id === second) : wiki.crates[0];
             const body = spinCrates(second);
@@ -169,7 +178,7 @@ export async function resolvePage(path: string, query = new URLSearchParams()): 
 export async function allPaths(): Promise<string[]> {
     const loot = await loadLoot();
     const paths = [
-        "/", "/how-to-play/", "/changelog/", "/search/", "/random/", "/pass/", "/crates/", "/bundles/", "/loot/",
+        "/", "/how-to-play/", "/changelog/", "/search/", "/random/", "/pass/", "/shop/", "/gp/", "/vault/", "/market/", "/crates/", "/bundles/", "/loot/",
         ...wiki.passes.map((p) => `/pass/${p.season}/`),
         ...wiki.crates.map((c) => `/crates/${c.id}/`),
         ...wiki.bundles.map((b) => `/bundles/${b.id}/`),

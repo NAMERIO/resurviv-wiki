@@ -10,6 +10,7 @@ import { GameConfig, GameObjectDefs, gameDir, gameVersion, MapDefs, outDir } fro
 import { renderPlayer } from "./held.ts";
 import { extractBundles, extractCrates, extractItems, extractPasses, streakEffects } from "./items.ts";
 import { renderMaps } from "./maps.ts";
+import { copyShopIcons, shop } from "./shop.ts";
 import { missingSounds } from "./sounds.ts";
 import { extractSources } from "./sources.ts";
 import { titleCase } from "./names.ts";
@@ -40,6 +41,7 @@ const data: WikiData = {
     maps: await renderMaps(),
     crates: extractCrates(),
     bundles: extractBundles(),
+    shop,
     armor: {
         vests: reductions("chest"),
         helmets: reductions("helmet"),
@@ -94,12 +96,14 @@ await renderPlayer();
 
 for (const sprite of [
     "loot-weapon-m9-dual", "news", "loot-pack-02",
-    "loot-medical-bandage", "loadout-outfit", "face-thinking", "star",
+    "loot-medical-bandage", "loadout-outfit", "pass-premium-badge", "star",
     "currency-potato-sack", "icon_github", "icon_kofi",
     "loadout-melee", "loot-weapon-mosin", "loadout-emote", "loadout-heal", "loadout-boost", "loadout-kill-icon", "loadout-crosshair",
 ]) {
     copySprite(sprite);
 }
+
+await copyShopIcons();
 
 const changelog = fs.readFileSync(path.join(pub, "changelogRec.html"), "utf8");
 const releases: Release[] = [...changelog.matchAll(/^## \[([\d.]+)\] - (.+)$([\s\S]*?)(?=^## |<\/pre>)/gm)].map(
