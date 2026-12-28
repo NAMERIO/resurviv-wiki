@@ -7,6 +7,7 @@ import { renderBanner } from "./banner.ts";
 import { extractBuildings, reachableTypes } from "./buildings.ts";
 import { copySprite, missingSprites, saveWebp } from "./draw.ts";
 import { GameConfig, GameObjectDefs, gameDir, gameVersion, MapDefs, outDir } from "./game.ts";
+import { renderPlayer } from "./held.ts";
 import { extractBundles, extractCrates, extractItems, extractPasses, streakEffects } from "./items.ts";
 import { renderMaps } from "./maps.ts";
 import { missingSounds } from "./sounds.ts";
@@ -76,6 +77,8 @@ const pub = path.join(gameDir, "client/public");
 fs.copyFileSync(path.join(pub, "img/resurviv_logo_full.png"), path.join(site, "logo.png"));
 fs.copyFileSync(path.join(pub, "img/main_splash.png"), path.join(site, "splash.png"));
 await sharp(path.join(outDir, "img/obstacles/tree_01.webp")).resize(64).png().toFile(path.join(outDir, "favicon.png"));
+// What dead players leave behind. Another image shares its name, so it is not copied like the rest.
+fs.copyFileSync(path.join(pub, "img/gui/skull.svg"), path.join(site, "corpse.svg"));
 fs.copyFileSync(path.join(pub, "attribution.txt"), path.join(outDir, "attribution.txt"));
 for (const weight of [400, 700]) {
     const font = `roboto-condensed-latin-${weight}-normal.woff2`;
@@ -89,6 +92,7 @@ for (const [id, x, y, size] of [["outfitSasuke", 0, 0, 150], ["outfitSakura", 10
 }
 await saveWebp(group, "img/site/bundle.webp", 90);
 await renderBanner();
+await renderPlayer();
 
 // Icons the site's own chrome and home page use.
 for (const sprite of [

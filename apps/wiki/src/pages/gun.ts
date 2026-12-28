@@ -71,8 +71,8 @@ const HINTS = {
 
 const color = (tint: number | undefined) => (tint === undefined ? "N/A" : swatchHex(tint));
 
-const fold = (title: string, body: Raw | Raw[], hint = "") =>
-    html`<details class="fold"><summary>${hint ? html`<abbr title="${hint}">${title}</abbr>` : title}</summary>${body}</details>`;
+export const fold = (title: string, body: Raw | Raw[], hint = "", open = false) =>
+    html`<details class="fold" ${open && html`open`}><summary>${hint ? html`<abbr title="${hint}">${title}</abbr>` : title}</summary>${body}</details>`;
 
 export function gunInfobox(entry: ItemEntry, g: GunDetails): Raw {
     const s = stats(g);

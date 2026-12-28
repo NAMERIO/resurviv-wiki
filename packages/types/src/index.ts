@@ -147,6 +147,45 @@ export interface HeldImage {
     h: number;
 }
 
+/** One image of a cosmetic, or several that are used the same way. */
+export interface MediaImage {
+    label: string;
+    srcs: string[];
+    tint?: number;
+    /** Set when each one gets a random shade: the darkest, with `tint` the brightest. */
+    tintMin?: number;
+}
+
+export interface ItemMedia {
+    images: MediaImage[];
+    sounds: NamedSound[];
+}
+
+export type Range = [min: number, max: number];
+
+/** How the game moves and fades one kind of particle. `Lerp` is the part of its life a change happens in. */
+export interface DeathParticle {
+    /** Picked from at random. Images the game picks more often are repeated. */
+    srcs: string[];
+    /** Darkest and brightest. */
+    colors: Range;
+    life: Range;
+    drag: Range;
+    rotVel: Range;
+    scaleStart: Range;
+    scaleEnd: Range;
+    scaleLerp: Range;
+    alpha: [start: number, end: number];
+    alphaLerp: Range;
+}
+
+/** A death effect either throws particles or plays frames, or shows nothing. */
+export interface DeathEffect {
+    count: Range;
+    particle?: DeathParticle;
+    frames?: { srcs: string[]; fps: number; scale: number };
+}
+
 export interface ItemEntry extends EntryBase {
     cat: Exclude<Category, "buildings" | "obstacles" | "modes">;
     /** Owned by accounts, so the page shows a holders list from the game's API. */
@@ -161,6 +200,9 @@ export interface ItemEntry extends EntryBase {
     held?: HeldImage[];
     /** Set for guns. */
     gun?: GunDetails;
+    /** Set for melee weapons, emotes and cosmetics. */
+    media?: ItemMedia;
+    deathEffect?: DeathEffect;
 }
 
 export interface BuildingView {

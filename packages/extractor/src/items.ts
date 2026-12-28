@@ -3,6 +3,7 @@ import { copySprite, loadSprite, renderIcon, type Sprite } from "./draw.ts";
 import { bundleDefs, currentPass, GameObjectDefs, lootBoxDefs, MapDefs, MapObjectDefs, spriteFile, streaks } from "./game.ts";
 import { gunDetails } from "./guns.ts";
 import { heldImages } from "./held.ts";
+import { deathEffect, itemMedia } from "./media.ts";
 import { localized, titleCase } from "./names.ts";
 import { copySound } from "./sounds.ts";
 
@@ -476,6 +477,8 @@ export async function extractItems(): Promise<ItemEntry[]> {
                     ? Object.keys(GameObjectDefs).filter((k) => GameObjectDefs[k].gunType === id)
                     : [];
             const held = await heldImages(id, def, name);
+            const media = await itemMedia(def);
+            const effect = deathEffect(def);
             return {
                 id,
                 name: name + stage,
@@ -488,6 +491,8 @@ export async function extractItems(): Promise<ItemEntry[]> {
                 ...(def.type === "outfit" && { skin: await skinDetails(id, def, img) }),
                 ...(held && { held }),
                 ...(def.type === "gun" && { gun: await gunDetails(id, def) }),
+                ...(media && { media }),
+                ...(effect && { deathEffect: effect }),
             };
         }),
     );

@@ -70,25 +70,29 @@ function heldSprites(gun: any, skin?: any): Sprite[] {
 }
 
 /** Mirrors `updateVisuals` for a player with fists out, facing up like the outfit portraits. */
-function wornSprites(def: any, helmetTint?: number): Sprite[] {
+function wornSprites(def?: any, helmetTint?: number, handScale = 0.175): Sprite[] {
     const outfit = GameObjectDefs.outfitBase.skinImg;
     const hands = handPositions("fists");
     const layers = [
         sprite(outfit.baseSprite, 0, 0, 0.25, outfit.baseTint),
-        sprite(outfit.handSprite, hands.left.x, hands.left.y, 0.175, outfit.handTint),
-        sprite(outfit.handSprite, hands.right.x, hands.right.y, 0.175, outfit.handTint),
+        sprite(outfit.handSprite, hands.left.x, hands.left.y, handScale, outfit.handTint),
+        sprite(outfit.handSprite, hands.right.x, hands.right.y, handScale, outfit.handTint),
     ];
-    if (def.type === "backpack") {
+    if (def?.type === "backpack") {
         const offset = [10.25, 11.5, 12.75][Math.min(def.level, 3) - 1];
         layers.unshift(sprite(outfit.backpackSprite, -offset, 0, (0.4 + def.level * 0.03) * 0.5, outfit.backpackTint));
-    } else if (def.type === "chest") {
+    } else if (def?.type === "chest") {
         layers.splice(1, 0, sprite(def.skinImg.baseSprite, 0, 0, 0.25, def.skinImg.baseTint));
-    } else {
+    } else if (def) {
         const helmet = sprite(def.skinImg.baseSprite, -3.33, 0, def.skinImg.spriteScale ?? 0.15, helmetTint ?? def.skinImg.baseTint);
         layers.push({ ...helmet, alpha: def.baseType ? 1 : 0.45 });
     }
     return layers.map((s) => ({ ...s, x: s.y, y: -s.x, rot: -Math.PI / 2 }));
 }
+
+/** The player the site's death effect previews start with. The hands are sized between a match (0.175) and the loadout menu (0.205). */
+export const renderPlayer = () =>
+    renderCropped(wornSprites(undefined, undefined, 0.19), "img/held/player.webp", GEAR_SCALE);
 
 async function render(file: string, label: string, title: string, sprites: Sprite[], scale: number) {
     const image = await renderCropped(sprites, `img/held/${file}.webp`, scale);

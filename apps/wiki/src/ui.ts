@@ -89,13 +89,14 @@ export function mountHeld(root: HTMLElement) {
 export const infoRows = (rows: InfoRow[]) =>
     rows.map(([label, value]) => html`<div class="row"><dt>${label}</dt><dd>${wikiText(value)}</dd></div>`);
 
-export function infobox(entry: Entry, media: Raw, groups: InfoGroup[]): Raw {
+export function infobox(entry: Entry, media: Raw, groups: InfoGroup[], extra: Raw | false = false): Raw {
     const shown = groups.filter((g) => g.rows.length);
     return html`<aside class="infobox ${rarityClass(entry)}">
         <h2>${entry.name}</h2>
         ${media}
         ${entry.rarity !== undefined && html`<p class="rarity">${RARITIES[entry.rarity]}</p>`}
         ${shown.map((g) => html`<h3>${g.title}</h3><dl>${infoRows(g.rows)}</dl>`)}
+        ${extra}
     </aside>`;
 }
 

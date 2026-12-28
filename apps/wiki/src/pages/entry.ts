@@ -1,11 +1,12 @@
-import type { BuildingEntry, BuildingVariant, Entry, ItemEntry, LootData, ModeEntry, ObstacleEntry, SkinDetails } from "@resurviv-wiki/types";
+import type { BuildingEntry, BuildingVariant, Entry, ItemEntry, ItemMedia, LootData, ModeEntry, ObstacleEntry, SkinDetails } from "@resurviv-wiki/types";
 import { buildingsWith, find, flattenTier, groupBy, loadLoot, mapImage, modeKey, modes, obstaclesWithTier, RARITIES } from "../data.ts";
-import { gunDamage, gunInfobox, gunLinks, gunTabs } from "./gun.ts";
+import { fold, gunDamage, gunInfobox, gunLinks, gunTabs } from "./gun.ts";
+import { deathPreview, mountDeathPreview } from "../deathEffect.ts";
 import { mountHolders } from "../holders.ts";
 import { html, Raw } from "../html.ts";
 import { player } from "../sound.ts";
 import { sourceBox } from "../sources.ts";
-import { breadcrumbs, cell, cells, heldViewer, hexColor, image, infobox, infoRows, inline, mountHeld, mountPicker, navbox, percent, section, tierName, tiles, titleCase, wikiText } from "../ui.ts";
+import { breadcrumbs, cell, cells, heldViewer, hexColor, image, infobox, infoRows, inline, mountHeld, mountPicker, navbox, percent, section, swatchHex, tierName, tiles, titleCase, wikiText } from "../ui.ts";
 
 const tierLink = (mode: string, tier: string) =>
     html`<a href="#/loot/${mode}/${encodeURIComponent(tier)}">${tierName(tier)}</a>`;
@@ -71,13 +72,33 @@ function skinInfobox(entry: ItemEntry, skin: SkinDetails): Raw {
     </aside>`;
 }
 
+/** The images, colors and sounds of a cosmetic or melee weapon. */
+function mediaBox(entry: ItemEntry, { images, sounds }: ItemMedia): Raw {
+    const img = (src: string) => html`<img src="./${src}" alt="" width="48" height="48" loading="lazy" />`;
+    const rows = images.flatMap(({ label, srcs, tint, tintMin }) => {
+        const colors = [
+            cell(`${label} Tint`, tint === undefined ? "None" : html`${tintMin !== undefined && html`${tintMin} to<br />`}${tint}`),
+            cell(`${label} Hex`, tint === undefined ? "None" : html`${tintMin !== undefined && html`${swatchHex(tintMin)}<br />to `}${swatchHex(tint)}`, tintMin === undefined ? "" : "Each one gets a random shade between these"),
+        ];
+        if (srcs.length === 1) return [cells(cell(`${label} Image`, img(srcs[0])), ...colors)];
+        const grid = [];
+        for (let i = 0; i < srcs.length; i += 3) grid.push(cells(...srcs.slice(i, i + 3).map((src, j) => cell(`${label} ${i + j + 1}`, img(src)))));
+        return tint === undefined ? grid : [...grid, cells(...colors)];
+    });
+    return html`<div class="skinbox">${fold(sounds.length ? "Images, Colors and Sounds" : "Images and Colors", [
+        ...rows,
+        ...sounds.map(({ label, sound }) => cells(cell(label, sound ? player(sound, `${entry.name}: ${label}`) : "None"))),
+    ], "", true)}</div>`;
+}
+
 function item(entry: ItemEntry): Raw {
     const intro = html`<p><b>${entry.name}</b> is ${NOUNS[entry.cat]} in Resurviv.</p>`;
     const { skin, gun } = entry;
-    const box = skin ? skinInfobox(entry, skin) : gun ? gunInfobox(entry, gun) : infobox(entry, html`${picture(entry)}${entry.held && heldViewer(entry, entry.held)}`, entry.info);
+    const box = skin ? skinInfobox(entry, skin) : gun ? gunInfobox(entry, gun) : infobox(entry, html`${picture(entry)}${entry.held && heldViewer(entry, entry.held)}`, entry.info, !!entry.media && mediaBox(entry, entry.media));
     return frame(entry, box, [
         intro,
         entry.cat === "streaks" && html`<p>Pick it in your loadout, then deal damage to charge it. When it is ready, activate it by clicking its icon, or with a key you set in the game's settings. See all <a href="#/streaks">streak perks</a>.</p>`,
+        section("Preview", !!entry.deathEffect && deathPreview(entry.name)),
         section("How to get it", entry.sources && html`<ul>${entry.sources.map((s) => html`<li>${s.url ? html`<a href="${s.url}">${s.text}</a>` : s.text}</li>`)}</ul>`),
         section(gun ? "Skins" : "Related", entry.related && tiles(entry.related.map(find).filter((e) => e !== undefined))),
         html`<div data-loot></div>`,
@@ -103,6 +124,7 @@ async function mountItem(root: HTMLElement, entry: ItemEntry) {
     const holders = root.querySelector<HTMLElement>("[data-holders]");
     if (holders) mountHolders(holders, entry.id);
     mountHeld(root);
+    if (entry.deathEffect) mountDeathPreview(root, entry.deathEffect).catch(console.error);
 
     const slot = root.querySelector<HTMLElement>("[data-loot]")!;
     const perMode = itemLoot(await loadLoot(), entry.id);
