@@ -26,7 +26,7 @@ const MENUS: [string, [label: string, url: string][]][] = [
     ["Other Weapons", [groupLink("melee", "Weapons", "Melee Weapons"), ["Throwables", "#/throwables"]]],
     ["Gameplay", [["How to Play", "#/how-to-play"], ["Game Modes", "#/modes"], groupLink("modes", PRIVATE_LOBBY, "Private Lobby Modes"), ["Loot Tables", "#/loot"], ["Equipment", "#/gear"], ["Consumables", "#/healing"], ["Perks", "#/perks"], ["Streak Perks", "#/streaks"], ["Roles", "#/roles"]]],
     ["Cosmetics", [["All Cosmetics", "#/cosmetics"], ...COSMETICS.map((c): [string, string] => [c.name, cosmeticUrl(c)]), ["Spin Crates", "#/crates"], ["Bundles", "#/bundles"], ["Survivr Pass", "#/pass"]]],
-    ["Community", [["Play Resurviv", GAME_URL], ["Player Stats", `${GAME_URL}/stats/`], ["Discord", DISCORD_URL], ["Wiki Source", WIKI_REPO_URL]]],
+    ["Community", [["Play Resurviv", GAME_URL], ["Player Leaderboard", `${GAME_URL}/stats/?type=rank&t=daily`], ["Discord", DISCORD_URL], ["Wiki Source", WIKI_REPO_URL]]],
 ];
 
 const ICONS = {
