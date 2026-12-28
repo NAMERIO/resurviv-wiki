@@ -1,13 +1,14 @@
 import type { Category } from "@resurviv-wiki/types";
 import "./style.css";
-import { CATEGORIES, find, loadWiki, PRIVATE_LOBBY, wiki } from "./data.ts";
+import { CATEGORIES, COSMETICS, cosmeticUrl, find, loadWiki, PRIVATE_LOBBY, wiki } from "./data.ts";
 import { html, Raw } from "./html.ts";
-import { DISCORD_URL, GAME_URL } from "./holders.ts";
+import { DISCORD_URL, GAME_REPO_URL, GAME_URL, WIKI_REPO_URL } from "./holders.ts";
 import { category, groupPage, mountCategory } from "./pages/category.ts";
 import { entryPage, mountEntry } from "./pages/entry.ts";
 import { changelog, howToPlay, pass } from "./pages/guides.ts";
 import { home, mountHome } from "./pages/home.ts";
 import { lootPage } from "./pages/loot.ts";
+import { bundles, mountBundles, spinCrates } from "./pages/shop.ts";
 import { mountSounds } from "./sound.ts";
 import { href, image, tiles } from "./ui.ts";
 
@@ -22,10 +23,10 @@ const MENUS: [string, [label: string, url: string][]][] = [
     ["Explore", [["Main Page", "#/"], ["Obstacles", "#/obstacles"], ["Changelog", "#/changelog"], ["Random Page", "#/random"]]],
     ["Buildings", [["All Buildings", "#/buildings"], ...["Landmarks", "Houses & Barns", "Warehouses & Containers", "Bunkers", "Camps & Towns", "Bridges", "Caches & Cover", "Rooms & Extras"].map((g) => groupLink("buildings", g))]],
     ["Main Weapons", [["All Guns", "#/guns"], groupLink("guns", "9mm"), groupLink("guns", "5.56mm"), groupLink("guns", "7.62mm"), groupLink("guns", "12 Gauge"), groupLink("guns", ".45 ACP"), ["Ammo", "#/ammo"]]],
-    ["Other Weapons", [groupLink("melee", "Weapons", "Melee Weapons"), groupLink("melee", "Melee Skins"), ["Throwables", "#/throwables"]]],
+    ["Other Weapons", [groupLink("melee", "Weapons", "Melee Weapons"), ["Throwables", "#/throwables"]]],
     ["Gameplay", [["How to Play", "#/how-to-play"], ["Game Modes", "#/modes"], groupLink("modes", PRIVATE_LOBBY, "Private Lobby Modes"), ["Loot Tables", "#/loot"], ["Equipment", "#/gear"], ["Consumables", "#/healing"], ["Perks", "#/perks"], ["Streak Perks", "#/streaks"], ["Roles", "#/roles"]]],
-    ["Cosmetics", [["Skins", "#/skins"], ["Emotes", "#/emotes"], ["Other Cosmetics", "#/cosmetics"], ["Survivr Pass", "#/pass"]]],
-    ["Community", [["Play Resurviv", GAME_URL], ["Player Stats", `${GAME_URL}/stats/`], ["Discord", DISCORD_URL], ["Wiki Source", "https://github.com/NAMERIO/resurviv-wiki"]]],
+    ["Cosmetics", [["All Cosmetics", "#/cosmetics"], ...COSMETICS.map((c): [string, string] => [c.name, cosmeticUrl(c)]), ["Spin Crates", "#/crates"], ["Bundles", "#/bundles"], ["Survivr Pass", "#/pass"]]],
+    ["Community", [["Play Resurviv", GAME_URL], ["Player Stats", `${GAME_URL}/stats/`], ["Discord", DISCORD_URL], ["Wiki Source", WIKI_REPO_URL]]],
 ];
 
 const ICONS = {
@@ -59,13 +60,13 @@ function bindToggle(selector: string, name: string) {
 
 function renderChrome() {
     document.getElementById("header")!.innerHTML = html`<div class="topbar">
-        <a class="topbar-brand" href="#/"><img src="./img/game/logo-surviv.svg" alt="" width="32" height="32" /><b>Resurviv Wiki</b></a>
+        <a class="topbar-brand" href="#/"><img src="./img/obstacles/tree_01.webp" alt="" width="32" height="32" /><b>Resurviv Wiki</b></a>
         <form class="search" role="search">${icon("search")}<input type="search" name="q" placeholder="Search" aria-label="Search the wiki" autocomplete="off" />
             <div class="suggestions" hidden></div></form>
         <a class="play" href="${GAME_URL}">Play</a>
     </div>
     <div class="community">
-        <a href="#/" aria-label="Main page"><img class="community-logo" src="./img/game/logo-surviv.svg" alt="" width="100" height="100" /></a>
+        <a href="#/" aria-label="Main page"><img class="community-logo" src="./img/obstacles/tree_01.webp" alt="" width="100" height="100" /></a>
         <div class="community-main"><a class="community-name" href="#/">Resurviv Wiki</a>
             <nav class="menu" aria-label="Main">${MENUS.map(
                 ([name, links]) => html`<details name="menu"><summary>${name}</summary><div>${links.map(([label, url]) => html`<a href="${url}">${label}</a>`)}</div></details>`,
@@ -74,8 +75,8 @@ function renderChrome() {
             <div><a href="#/random" title="Random page" aria-label="Random page">${icon("shuffle")}</a><button type="button" data-dark title="Dark theme" aria-label="Dark theme">${icon("moon")}</button><button type="button" data-wide title="Full width" aria-label="Full width">${icon("expand")}</button></div>
         </div>
     </div>`.value;
-    document.getElementById("footer")!.innerHTML = html`<p>Made from the files of <a href="https://github.com/NAMERIO/resurviv">resurviv</a> ${wiki.gameVersion}, licensed GPL-3.0.
-        <a href="./attribution.txt">Artwork credits</a>. <a href="https://github.com/NAMERIO/resurviv-wiki">Wiki source</a>.</p>`.value;
+    document.getElementById("footer")!.innerHTML = html`<p>Made from the files of <a href="${GAME_REPO_URL}">resurviv</a> ${wiki.gameVersion}, licensed GPL-3.0.
+        <a href="./attribution.txt">Artwork credits</a>. <a href="${GAME_URL}/privacy.html">Privacy policy</a>. <a href="${WIKI_REPO_URL}">Wiki source</a>.</p>`.value;
     bindToggle("[data-dark]", "dark");
     bindToggle("[data-wide]", "wide");
 
@@ -149,6 +150,14 @@ async function route() {
         const page = pass(second);
         title = page ? "Survivr Pass" : "Page not found";
         body = page ?? notFound(parts.join("/"));
+    } else if (first === "crates") {
+        const page = spinCrates(second);
+        title = page ? "Spin Crates" : "Page not found";
+        body = page ?? notFound(parts.join("/"));
+    } else if (first === "bundles") {
+        title = "Bundles";
+        body = bundles();
+        mount = () => mountBundles(main, second);
     } else if (first === "changelog") {
         title = "Changelog";
         body = await changelog();

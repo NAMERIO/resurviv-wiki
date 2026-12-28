@@ -1,5 +1,5 @@
-import type { Entry, HeldImage, InfoGroup, InfoRow } from "@resurviv-wiki/types";
-import { categoryName, find, groupBy, inCategory, modes, modeKey, RARITIES } from "./data.ts";
+import type { Category, Entry, HeldImage, InfoGroup, InfoRow } from "@resurviv-wiki/types";
+import { categoryName, COSMETICS, cosmeticUrl, find, groupBy, inCategory, modes, modeKey, RARITIES } from "./data.ts";
 import { html, Raw } from "./html.ts";
 
 export const href = (entry: Entry) => `#/${entry.cat}/${encodeURIComponent(entry.id)}`;
@@ -104,11 +104,18 @@ export function section(title: string, body: Raw | Raw[] | false | undefined, id
     return html`<section ${id ? html`id="${id}"` : false}><h2>${title}</h2>${body}</section>`;
 }
 
-export function breadcrumbs(entry: Entry): Raw {
-    return html`<nav class="crumbs" aria-label="Breadcrumb">
-        <a href="#/">Wiki</a> / <a href="#/${entry.cat}">${categoryName(entry.cat)}</a> / ${entry.group}
-    </nav>`;
+export function crumbs(cat: Category, group?: string): Raw {
+    const kind = COSMETICS.find((c) => c.cat === cat && (!c.group || c.group === group));
+    const parts: [string, string][] = kind
+        ? [["Cosmetics", "#/cosmetics"], [kind.name, cosmeticUrl(kind)]]
+        : [[categoryName(cat), `#/${cat}`]];
+    if (group && parts.at(-1)![0] !== group) parts.push([group, `#/group/${cat}/${encodeURIComponent(group)}`]);
+    return html`<nav class="crumbs" aria-label="Breadcrumb"><a href="#/">Wiki</a>${parts.map(
+        ([label, url]) => html` / <a href="${url}">${label}</a>`,
+    )}</nav>`;
 }
+
+export const breadcrumbs = (entry: Entry) => crumbs(entry.cat, entry.group);
 
 /** The box of sibling links Fandom wikis put at the end of an article. */
 export function navbox(entry: Entry): Raw | false {

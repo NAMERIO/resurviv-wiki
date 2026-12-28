@@ -5,6 +5,9 @@ export const GAME_URL = (import.meta.env.VITE_GAME_URL ?? "https://resurviv.biz"
 export const DISCORD_URL = "https://discord.gg/Tm2Rmp9aFR";
 export const YOUTUBE_URL = "https://www.youtube.com/@namerio1?sub_confirmation=1";
 export const TRAPRUSH_URL = "https://traprush.io";
+export const KOFI_URL = "https://ko-fi.com/resurviv";
+export const GAME_REPO_URL = "https://github.com/NAMERIO/resurviv";
+export const WIKI_REPO_URL = "https://github.com/NAMERIO/resurviv-wiki";
 const PAGE = 50;
 
 export const statsUrl = (slug: string) => `${GAME_URL}/stats/?slug=${encodeURIComponent(slug)}`;

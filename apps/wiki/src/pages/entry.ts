@@ -1,5 +1,5 @@
 import type { BuildingEntry, BuildingVariant, Entry, ItemEntry, LootData, ModeEntry, ObstacleEntry, SkinDetails } from "@resurviv-wiki/types";
-import { buildingsWith, find, flattenTier, groupBy, loadLoot, modeKey, modes, obstaclesWithTier, RARITIES } from "../data.ts";
+import { buildingsWith, find, flattenTier, groupBy, loadLoot, mapImage, modeKey, modes, obstaclesWithTier, RARITIES } from "../data.ts";
 import { gunDamage, gunInfobox, gunLinks, gunTabs } from "./gun.ts";
 import { mountHolders } from "../holders.ts";
 import { html, Raw } from "../html.ts";
@@ -76,7 +76,7 @@ function item(entry: ItemEntry): Raw {
     return frame(entry, box, [
         intro,
         entry.cat === "streaks" && html`<p>Pick it in your loadout, then deal damage to charge it. When it is ready, activate it by clicking its icon, or with a key you set in the game's settings. See all <a href="#/streaks">streak perks</a>.</p>`,
-        section("How to get it", entry.sources && html`<ul>${entry.sources.map((s) => html`<li>${s}</li>`)}</ul>`),
+        section("How to get it", entry.sources && html`<ul>${entry.sources.map((s) => html`<li>${s.url ? html`<a href="${s.url}">${s.text}</a>` : s.text}</li>`)}</ul>`),
         section(gun ? "Skins" : "Related", entry.related && tiles(entry.related.map(find).filter((e) => e !== undefined))),
         html`<div data-loot></div>`,
         ...(gun ? gunDamage(gun) : []),
@@ -269,6 +269,13 @@ function privateIntro(entry: ModeEntry): Raw {
         : html`It is played on the ${inline(map)} map.`}</p>`;
 }
 
+function mapPicture(entry: ModeEntry): Raw | false {
+    const map = entry.map && mapImage(entry.map);
+    return !!map && html`<div class="layouts"><figure><a href="./${map.src}" target="_blank">
+        <img src="./${map.src}" width="${map.w}" height="${map.h}" alt="Map of ${entry.name}" loading="lazy" /></a>
+        <figcaption><b>Example map</b> Made by the game's own map generator. On most maps, rivers and buildings move around each match. Open the image to see it full size.</figcaption></figure></div>`;
+}
+
 function mode(entry: ModeEntry): Raw {
     const known = (ids: string[]) => ids.map(find).filter((e) => e !== undefined);
     const rows = entry.spawns
@@ -282,6 +289,7 @@ function mode(entry: ModeEntry): Raw {
     return frame(entry, infobox(entry, picture(entry), entry.info), [
         entry.about ? privateIntro(entry) : html`<p><b>${entry.name}</b> is a ${entry.group.toLowerCase()} game mode.
             See its <a href="#/loot/${modeKey(entry)}">loot tables</a>.</p>`,
+        section("Map", mapPicture(entry)),
         !!entry.about && section("How it works", html`${entry.about.map((text) => html`<p>${text}</p>`)}`),
         !!entry.gear && section("Gear", html`${entry.gear.map(([label, ids]) => html`<h3>${label}</h3>${tiles(known(ids))}`)}`),
         section("Buildings", buildings.length > 0 && table(buildings)),

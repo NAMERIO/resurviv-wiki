@@ -1,7 +1,7 @@
 import type { Category, Entry } from "@resurviv-wiki/types";
-import { CATEGORIES, groupBy, inCategory, PRIVATE_LOBBY, RARITIES } from "../data.ts";
+import { CATEGORIES, COSMETICS, cosmeticEntries, cosmeticUrl, groupBy, inCategory, PRIVATE_LOBBY, RARITIES, wiki } from "../data.ts";
 import { html, Raw } from "../html.ts";
-import { inline, tiles } from "../ui.ts";
+import { crumbs, inline, tiles } from "../ui.ts";
 
 const COLUMNS = ["Damage", "Max damage per second", "Magazine", "Fire delay", "Reload time", "Spread (still)", "Range"];
 
@@ -27,20 +27,33 @@ function grouped(entries: Entry[]): Raw {
 export function groupPage(cat: Category, group: string): Raw | undefined {
     const entries = inCategory(cat).filter((e) => e.group === group);
     if (!entries.length) return undefined;
-    const name = CATEGORIES.find((c) => c.id === cat)!.name;
     const isLobby = group === PRIVATE_LOBBY;
     return html`<main class="page">
-        <nav class="crumbs" aria-label="Breadcrumb"><a href="#/">Wiki</a> / <a href="#/${cat}">${name}</a> / ${group}</nav>
+        ${crumbs(cat, group)}
         <h1>${isLobby ? "Private Lobby Modes" : group}</h1>
         <p>${isLobby && "These modes are not in the public game modes. Create a private lobby and invite others to play them. "}${entries.length} pages.</p>${tiles(entries)}</main>`;
 }
 
 export function category(cat: Category): Raw {
     const info = CATEGORIES.find((c) => c.id === cat)!;
+    if (cat === "cosmetics") {
+        return html`<main class="page">
+            ${crumbs(cat)}
+            <h1>${info.name}</h1>
+            <p>${info.blurb}.</p>
+            <div class="cards four">${COSMETICS.map((kind) => html`<a class="card" href="${cosmeticUrl(kind)}">
+                <img src="./img/game/${kind.icon}.svg" alt="" width="100" height="100" /><b>${kind.name}</b><small>${cosmeticEntries(kind).length}</small></a>`)}</div>
+            <section><h2>Where to get them</h2><div class="cards">
+                <a class="card" href="#/crates"><img src="./${wiki.crates[0].img}" alt="" width="100" height="100" /><b>Spin Crates</b></a>
+                <a class="card" href="#/bundles"><img src="./img/site/bundle.webp" alt="" width="100" height="100" /><b>Bundles</b></a>
+                <a class="card" href="#/pass"><img src="./img/game/face-thinking.svg" alt="" width="100" height="100" /><b>Survivr Pass</b></a>
+            </div></section>
+        </main>`;
+    }
     const entries = inCategory(cat);
     const rarities = [...new Set(entries.map((e) => e.rarity))].filter((r) => r !== undefined).sort();
     return html`<main class="page">
-        <nav class="crumbs" aria-label="Breadcrumb"><a href="#/">Wiki</a> / ${info.name}</nav>
+        ${crumbs(cat)}
         <h1>${info.name}</h1>
         <p>${info.blurb}. ${entries.length} pages.</p>
         <div class="filters">
@@ -55,6 +68,7 @@ export function category(cat: Category): Raw {
 }
 
 export function mountCategory(root: HTMLElement, cat: Category) {
+    if (cat === "cosmetics") return;
     const entries = inCategory(cat);
     const input = root.querySelector<HTMLInputElement>("[data-filter]")!;
     const rarity = root.querySelector<HTMLSelectElement>("[data-rarity]");

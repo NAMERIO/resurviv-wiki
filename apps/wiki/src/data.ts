@@ -3,6 +3,7 @@ import type {
     Category,
     Entry,
     LootData,
+    MapImage,
     ModeEntry,
     ObstacleEntry,
     WikiData,
@@ -22,7 +23,7 @@ export const CATEGORIES: { id: Category; name: string; blurb: string; icon: stri
     { id: "roles", name: "Roles", blurb: "Special roles and their loadouts", icon: "medic" },
     { id: "obstacles", name: "Obstacles", blurb: "Crates, trees, furniture and drops", icon: "crate_01" },
     { id: "emotes", name: "Emotes", blurb: "The full emote collection", icon: "emote_happyface" },
-    { id: "cosmetics", name: "Cosmetics", blurb: "Gun skins, crosshairs and effects", icon: "mosin_gilded" },
+    { id: "cosmetics", name: "Cosmetics", blurb: "Everything that changes how you look. Pick a type to see them all", icon: "mosin_gilded" },
     { id: "modes", name: "Game Modes", blurb: "Maps, spawns and loot tables", icon: "mode-br_main" },
 ];
 
@@ -51,6 +52,8 @@ export function loadLoot(): Promise<LootData> {
 /** Finds a page by its own id or by the id of anything it documents. */
 export const find = (id: string): Entry | undefined => byId.get(id) ?? byId.get(wiki.aliases[id]);
 
+export const mapImage = (key: string): MapImage | undefined => wiki.maps[key];
+
 export const inCategory = <T extends Entry = Entry>(cat: Category) =>
     wiki.entries.filter((e) => e.cat === cat) as T[];
 
@@ -70,6 +73,30 @@ export function groupBy<T>(items: T[], key: (item: T) => string): Map<string, T[
 export const modeKey = (mode: ModeEntry) => mode.id.slice("mode-".length);
 export const modes = () => inCategory<ModeEntry>("modes");
 export const PRIVATE_LOBBY = "Private Lobby";
+
+export interface CosmeticKind {
+    name: string;
+    cat: Category;
+    /** Group within the category. Missing when it covers the whole category. */
+    group?: string;
+    /** The game's own loadout or market icon for it, under `img/game`. */
+    icon: string;
+}
+export const COSMETICS: CosmeticKind[] = [
+    { name: "Skins", cat: "skins", icon: "loadout-outfit" },
+    { name: "Melee Skins", cat: "melee", group: "Melee Skins", icon: "loadout-melee" },
+    { name: "Gun Skins", cat: "cosmetics", group: "Gun Skins", icon: "loot-weapon-mosin" },
+    { name: "Emotes", cat: "emotes", icon: "loadout-emote" },
+    { name: "Heal Effects", cat: "cosmetics", group: "Heal Effects", icon: "loadout-heal" },
+    { name: "Adrenaline Effects", cat: "cosmetics", group: "Adrenaline Effects", icon: "loadout-boost" },
+    { name: "Death Effects", cat: "cosmetics", group: "Death Effects", icon: "loadout-kill-icon" },
+    { name: "Crosshairs", cat: "cosmetics", group: "Crosshairs", icon: "loadout-crosshair" },
+];
+export const cosmeticUrl = ({ cat, group }: CosmeticKind) =>
+    group ? `#/group/${cat}/${encodeURIComponent(group)}` : `#/${cat}`;
+export const cosmeticEntries = ({ cat, group }: CosmeticKind) =>
+    inCategory(cat).filter((e) => !group || e.group === group);
+
 /** Modes with loot tables of their own, rather than another map's or the host's choice. */
 export const lootModes = () => modes().filter((m) => m.map === modeKey(m));
 

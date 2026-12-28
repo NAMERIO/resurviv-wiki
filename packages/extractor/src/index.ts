@@ -1,10 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
+import { createCanvas, loadImage } from "@napi-rs/canvas";
+import sharp from "sharp";
 import type { Release, WikiData } from "@resurviv-wiki/types";
 import { extractBuildings, reachableTypes } from "./buildings.ts";
-import { copySprite, missingSprites } from "./draw.ts";
+import { copySprite, missingSprites, saveWebp } from "./draw.ts";
 import { GameConfig, GameObjectDefs, gameDir, gameVersion, MapDefs, outDir } from "./game.ts";
-import { extractItems, extractPasses, streakEffects } from "./items.ts";
+import { extractBundles, extractCrates, extractItems, extractPasses, streakEffects } from "./items.ts";
+import { renderMaps } from "./maps.ts";
 import { missingSounds } from "./sounds.ts";
 import { titleCase } from "./names.ts";
 import { extractLoot, extractModes, extractObstacles } from "./world.ts";
@@ -31,6 +34,9 @@ const reductions = (slot: string) => [
 const data: WikiData = {
     gameVersion,
     passes: extractPasses(),
+    maps: await renderMaps(),
+    crates: extractCrates(),
+    bundles: extractBundles(),
     armor: {
         vests: reductions("chest"),
         helmets: reductions("helmet"),
@@ -65,18 +71,26 @@ fs.mkdirSync(site, { recursive: true });
 const pub = path.join(gameDir, "client/public");
 fs.copyFileSync(path.join(pub, "img/resurviv_logo_full.png"), path.join(site, "logo.png"));
 fs.copyFileSync(path.join(pub, "img/main_splash.png"), path.join(site, "splash.png"));
-fs.copyFileSync(path.join(pub, "favicon.ico"), path.join(outDir, "favicon.ico"));
+await sharp(path.join(outDir, "img/obstacles/tree_01.webp")).resize(64).png().toFile(path.join(outDir, "favicon.png"));
 fs.copyFileSync(path.join(pub, "attribution.txt"), path.join(outDir, "attribution.txt"));
 for (const weight of [400, 700]) {
     const font = `roboto-condensed-latin-${weight}-normal.woff2`;
     fs.copyFileSync(path.join(pub, "fonts", font), path.join(site, font));
 }
 
+// Icon for bundles: the skins of one, grouped with the last in front.
+const group = createCanvas(256, 256);
+for (const [id, x, y, size] of [["outfitSasuke", 0, 0, 150], ["outfitSakura", 106, 0, 150], ["outfitNaruto", 43, 86, 170]] as const) {
+    group.getContext("2d").drawImage(await loadImage(path.join(outDir, `img/items/${id}.webp`)), x, y, size, size);
+}
+await saveWebp(group, "img/site/bundle.webp", 90);
+
 // Icons the site's own chrome and home page use.
 for (const sprite of [
-    "logo-surviv", "loot-weapon-m9-dual", "news", "loot-pack-02",
+    "loot-weapon-m9-dual", "news", "loot-pack-02",
     "loot-medical-bandage", "loadout-outfit", "face-thinking", "star",
-    "currency-potato-sack", "player-the-hunted",
+    "currency-potato-sack", "icon_github", "icon_kofi",
+    "loadout-melee", "loot-weapon-mosin", "loadout-emote", "loadout-heal", "loadout-boost", "loadout-kill-icon", "loadout-crosshair",
 ]) {
     copySprite(sprite);
 }
@@ -102,3 +116,5 @@ console.log("no image:", data.entries.filter((e) => !e.img).map((e) => e.id).joi
 console.log("missing sprites:", [...missingSprites].join(" ") || "none");
 console.log("missing sounds:", [...missingSounds].join(" ") || "none");
 console.timeEnd("extract");
+// The game server code leaves timers running.
+process.exit(0);

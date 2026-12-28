@@ -12,6 +12,10 @@ if (!fs.existsSync(path.join(gameDir, "shared/defs/mapObjectDefs.ts"))) {
 
 const load = (file: string) => import(pathToFileURL(path.join(gameDir, file)).href);
 
+// The game rolls and remembers some building sizes as it loads. Seeding that keeps the example maps
+// the same on every run.
+Math.random = (await load("shared/utils/util.ts")).util.seededRand(1);
+
 // The game's defs live in another repo, so their types are not available here.
 type Defs = Record<string, any>;
 
@@ -22,6 +26,7 @@ export const MapDefs: Defs = Object.fromEntries(
         ([key]) => !key.startsWith("test_"),
     ),
 );
+export const bundleDefs: Defs = (await load("shared/defs/gameObjects/featuredBundleDefs.ts")).FeaturedBundleDefs;
 export const lootBoxDefs: Defs = (await load("shared/defs/gameObjects/lootBoxDefs.ts")).lootBoxDefs;
 
 const lobby = await load("shared/defs/miniGame.ts");
@@ -47,6 +52,51 @@ export const currentPass: string = (await load("shared/defs/gameObjects/passDefs
 export const streaks: Defs = await load("shared/defs/gameObjects/damageStreakDefs.ts");
 
 export const GameConfig: Defs = (await load("shared/gameConfig.ts")).GameConfig;
+
+export const mapTools: Defs = {
+    collider: (await load("shared/utils/collider.ts")).collider,
+    mapHelpers: (await load("shared/utils/mapHelpers.ts")).mapHelpers,
+    math: (await load("shared/utils/math.ts")).math,
+    util: (await load("shared/utils/util.ts")).util,
+    generateJaggedAabbPoints: (await load("shared/utils/terrainGen.ts")).generateJaggedAabbPoints,
+};
+
+const { Config } = await load("server/src/config.ts");
+// The server posts every map it generates to this Discord webhook.
+if (Config.webhooks) Config.webhooks.mapGeneration = "";
+Object.assign(Config.logging, { debugLogs: false, infoLogs: false });
+const { Game } = await load("server/src/game/game.ts");
+
+/** Runs the game server's map generator. `failed` counts the objects it found no room for. */
+function generateSeed(mapName: string, seed: number) {
+    const { random } = Math;
+    const { log } = console;
+    let failed = 0;
+    Math.random = mapTools.util.seededRand(seed);
+    console.log = () => failed++;
+    try {
+        const game = new Game("wiki", { mapName, teamMode: 1 }, () => {}, () => {});
+        game.logger.warn = (message: string) => {
+            if (message === "Failed to spawn") failed++;
+        };
+        game.map.init(seed);
+        return { msg: game.map.msg, terrain: game.map.terrain, failed };
+    } finally {
+        Math.random = random;
+        console.log = log;
+    }
+}
+
+const MAP_SEEDS = 6;
+/** Generates an example of a map, picking the seed that left the fewest objects out. */
+export function generateMap(mapName: string): { msg: any; terrain: any; failed: number } {
+    let best = generateSeed(mapName, 1);
+    for (let seed = 2; seed <= MAP_SEEDS && best.failed; seed++) {
+        const next = generateSeed(mapName, seed);
+        if (next.failed < best.failed) best = next;
+    }
+    return best;
+}
 
 const anim = await load("client/src/animData.ts");
 type Point = { x: number; y: number };

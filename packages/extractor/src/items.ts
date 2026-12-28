@@ -1,6 +1,6 @@
-import type { InfoGroup, InfoRow, ItemEntry, PassSeason, SkinDetails, SkinPart } from "@resurviv-wiki/types";
+import type { Bundle, InfoGroup, InfoRow, ItemEntry, ItemSource, PassSeason, SkinDetails, SkinPart, SpinCrate } from "@resurviv-wiki/types";
 import { copySprite, loadSprite, renderIcon, type Sprite } from "./draw.ts";
-import { currentPass, GameObjectDefs, lootBoxDefs, MapDefs, MapObjectDefs, spriteFile, streaks } from "./game.ts";
+import { bundleDefs, currentPass, GameObjectDefs, lootBoxDefs, MapDefs, MapObjectDefs, spriteFile, streaks } from "./game.ts";
 import { gunDetails } from "./guns.ts";
 import { heldImages } from "./held.ts";
 import { localized, titleCase } from "./names.ts";
@@ -28,15 +28,17 @@ for (const def of Object.values(GameObjectDefs)) {
 const premiumItems = (passId: string): any[] =>
     passId === "pass_survivr1" ? [] : (GameObjectDefs[passId].premiumItems ?? []);
 
-const sources = new Map<string, string[]>();
-const addSource = (id: string, text: string) =>
-    sources.set(id, [...new Set([...(sources.get(id) ?? []), text])]);
+const sources = new Map<string, ItemSource[]>();
+const addSource = (id: string, text: string, url?: string) => {
+    const list = sources.get(id) ?? [];
+    if (!list.some((s) => s.text === text)) sources.set(id, [...list, { text, ...(url && { url }) }]);
+};
 for (const [id, def] of Object.entries(GameObjectDefs)) {
     if (def.type === "pass") {
         const season = id.replace("pass_survivr", "");
         for (const [track, rewards] of [["normal", def.items], ["premium", premiumItems(id)]]) {
             for (const { item, level } of rewards) {
-                if (item) addSource(item, `Season ${season} pass, ${track} reward at level ${level}`);
+                if (item) addSource(item, `Season ${season} pass, ${track} reward at level ${level}`, `#/pass/${season}`);
             }
         }
     }
@@ -44,8 +46,46 @@ for (const [id, def] of Object.entries(GameObjectDefs)) {
 for (const id of GameObjectDefs.unlock_default.unlocks) addSource(id, "Unlocked by default");
 for (const box of Object.values(lootBoxDefs)) {
     for (const pool of Object.values(box.itemPools) as string[][]) {
-        for (const id of pool) addSource(id, box.name);
+        for (const id of pool) addSource(id, box.name, `#/crates/${box.id}`);
     }
+}
+
+for (const [id, bundle] of Object.entries(bundleDefs)) {
+    for (const item of bundle.items) addSource(item, `${bundle.name}, a bundle for ${bundle.price} GP`, `#/bundles/${id}`);
+}
+
+/** Written inline in the game server's UserRouter as LOOT_BOX_AD_REQUIREMENTS. */
+const CRATE_ADS: Record<string, number> = { loot_box_04: 5 };
+
+export function extractCrates(): SpinCrate[] {
+    return Object.values(lootBoxDefs).map((box): SpinCrate => {
+        // The game skips rarities without items, see pickLootBoxReward.
+        const chances = box.chances.filter((c: any) => box.itemPools[c.rarity]?.length);
+        const total = chances.reduce((sum: number, c: any) => sum + c.weight, 0);
+        return {
+            id: box.id,
+            name: box.name,
+            img: copySprite(box.id.replace("loot_box_", "loot-crate-"))!,
+            price: box.price,
+            ...(CRATE_ADS[box.id] && { ads: CRATE_ADS[box.id] }),
+            pools: chances
+                .map((c: any) => ({ rarity: c.rarity, chance: c.weight / total, items: box.itemPools[c.rarity] }))
+                .sort((a: any, b: any) => b.rarity - a.rarity),
+        };
+    });
+}
+
+export function extractBundles(): Bundle[] {
+    return Object.entries(bundleDefs)
+        .map(([id, def]): Bundle => ({
+            id,
+            name: def.name,
+            price: def.price,
+            large: def.size === "large",
+            season: !!def.seasonal,
+            items: [...new Set<string>(def.items)],
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export function extractPasses(): PassSeason[] {
@@ -413,8 +453,9 @@ function classify(id: string, def: any): Place | undefined {
         case "death_effect":
             return { cat: "cosmetics", group: "Death Effects", info: [], ownable: true };
         case "heal_effect":
+            return { cat: "cosmetics", group: "Heal Effects", info: [], ownable: true };
         case "boost_effect":
-            return { cat: "cosmetics", group: "Heal & Boost Effects", info: [], ownable: true };
+            return { cat: "cosmetics", group: "Adrenaline Effects", info: [], ownable: true };
         default:
             return undefined;
     }

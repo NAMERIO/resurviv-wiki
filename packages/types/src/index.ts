@@ -152,7 +152,7 @@ export interface ItemEntry extends EntryBase {
     /** Owned by accounts, so the page shows a holders list from the game's API. */
     ownable?: boolean;
     /** How the item is obtained outside of map loot. */
-    sources?: string[];
+    sources?: ItemSource[];
     /** Other entries belonging together, e.g. the skins of a weapon. */
     related?: string[];
     /** Set for outfits. */
@@ -233,7 +233,45 @@ export interface PassSeason {
     overflow?: { xp: number; gp: number };
 }
 
+export interface ItemSource {
+    text: string;
+    /** Wiki page that shows it, as a hash route. */
+    url?: string;
+}
+
+/** A crate from the shop that gives one random cosmetic. */
+export interface SpinCrate {
+    id: string;
+    name: string;
+    img: string;
+    price: number;
+    /** Ads to watch to open it, for the crate that costs no GP. */
+    ads?: number;
+    /** What it picks from first, then evenly among the items. Chances add up to 1. */
+    pools: { rarity: number; chance: number; items: string[] }[];
+}
+
+export interface Bundle {
+    id: string;
+    name: string;
+    price: number;
+    large: boolean;
+    /** Only sold for part of the year. */
+    season: boolean;
+    items: string[];
+}
+
+export interface MapImage {
+    src: string;
+    w: number;
+    h: number;
+}
+
 export interface WikiData {
+    /** Map key -> picture of an example of that map. */
+    maps: Record<string, MapImage>;
+    crates: SpinCrate[];
+    bundles: Bundle[];
     /** Newest season first. */
     passes: PassSeason[];
     gameVersion: string;

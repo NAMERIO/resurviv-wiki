@@ -1,7 +1,8 @@
-import { find, groupBy, inCategory, PRIVATE_LOBBY, wiki } from "../data.ts";
+import { mountAds, sideAds } from "../ads.ts";
+import { find, groupBy, inCategory, wiki } from "../data.ts";
 import diceIcon from "../assets/dice.svg";
 import traprushIcon from "../assets/traprush.png";
-import { DISCORD_URL, GAME_URL, TRAPRUSH_URL, YOUTUBE_URL } from "../holders.ts";
+import { DISCORD_URL, GAME_REPO_URL, GAME_URL, KOFI_URL, TRAPRUSH_URL, WIKI_REPO_URL, YOUTUBE_URL } from "../holders.ts";
 import { html, Raw } from "../html.ts";
 import { href, panel, tiles } from "../ui.ts";
 import { loadReleases, releaseNotes } from "./guides.ts";
@@ -11,9 +12,8 @@ const crates = `#/group/obstacles/${encodeURIComponent("Crates & Containers")}`;
 
 /** `[label, link, picture]`, most important first. */
 const cards = (): [string, string, string][] => [
-    ["Skins", "#/skins", game("loadout-outfit.svg")],
+    ["Cosmetics", "#/cosmetics", game("loadout-outfit.svg")],
     ["Maps & Modes", "#/modes", game("star.svg")],
-    ["Private Lobby Modes", `#/group/modes/${encodeURIComponent(PRIVATE_LOBBY)}`, game("player-the-hunted.svg")],
     ["Equipment", "#/gear", game("loot-pack-02.svg")],
     ["Crates", crates, "./img/obstacles/crate_01.webp"],
     ["Buildings", "#/buildings", "./img/buildings/house_red_01-roof.webp"],
@@ -23,8 +23,8 @@ const cards = (): [string, string, string][] => [
     ["Streak Perks", "#/streaks", `./${find("streak_rapid_fire")!.img}`],
     ["Roles", "#/roles", "./img/items/outfitMedic.webp"],
     ["Obstacles", "#/obstacles", "./img/obstacles/bush_01.webp"],
-    ["Emotes", "#/emotes", `./${find("emote_happyface")!.img}`],
-    ["Cosmetics", "#/cosmetics", `./${inCategory("cosmetics").find((e) => e.group === "Crosshairs")!.img}`],
+    ["Spin Crates", "#/crates", `./${wiki.crates[0].img}`],
+    ["Bundles", "#/bundles", "./img/site/bundle.webp"],
     ["Survivr Pass", "#/pass", game("face-thinking.svg")],
     ["Changelog", "#/changelog", game("news.svg")],
     ["How to Play", "#/how-to-play", "./img/items/outfitBase.webp"],
@@ -52,7 +52,12 @@ export function home(): Raw {
         <div class="home">
             <div>
                 ${panel("Welcome to the Resurviv Wiki!", html`<div class="green">
-                    <p><a href="${GAME_URL}">Resurviv</a> is a top-down battle royale game in which players spawn on an island and gear up to fight each other to be the last one standing and win the chicken dinner. Choose from many weapons, skins and equipment to outplay your opponents and <b>survive</b>.</p>
+                    <p><a href="${GAME_URL}">ReSurviv</a> is a free-to-play clone of the original Surviv.io, bringing back the classic 2D shooter experience with new game modes, competitive clans, seasonal events, and exclusive cosmetics.</p>
+                    <ul>
+                        <li><b>Battle Royale</b> – Loot weapons, gather supplies, and fight to be the last one standing.</li>
+                        <li><b>Deathmatch</b> – Choose your weapons and equipment from your loadout and jump straight into the action. No looting required.</li>
+                    </ul>
+                    <p>Play solo or with friends, climb the leaderboards, and compete in clan wars.</p>
                     <p class="center"><b>The Resurviv Wiki currently has ${wiki.entries.length.toLocaleString()} articles and ${images.toLocaleString()} images.</b></p>
                 </div>`)}
                 ${panel("Resurviv Pages:", html`
@@ -66,14 +71,17 @@ export function home(): Raw {
                     ([group, list]) => html`<dt><a href="#/group/buildings/${encodeURIComponent(group)}">${group}</a> <small>${list.length}</small></dt>
                         <dd>${list.map((e) => html`<a href="${href(e)}">${e.name}</a>`)}</dd>`,
                 )}</dl>`)}
-                ${panel("Quick Links:", html`<div class="cards two">
-                    ${card(["Play Resurviv", GAME_URL, game("logo-surviv.svg")])}
+                ${panel("Quick Links:", html`<div class="cards links">
+                    ${card(["Play Resurviv", GAME_URL, "./img/obstacles/tree_01.webp"])}
                     ${card(["TrapRush", TRAPRUSH_URL, traprushIcon])}
                     <a class="card" href="${DISCORD_URL}"><svg viewBox="0 0 24 24" width="100" height="100" fill="#fff" stroke="#000" stroke-width=".5" aria-hidden="true"><path d="${DISCORD_ICON}" /></svg><b>Discord</b></a>
                     <a class="card" href="${YOUTUBE_URL}"><svg viewBox="0 0 24 24" width="100" height="100" stroke="#000" stroke-width=".5" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="4.5" fill="#f00" /><path d="M9.7 8.3v7.4l6.3-3.7z" fill="#fff" /></svg><b>YouTube</b></a>
+                    ${card(["Ko-fi", KOFI_URL, game("icon_kofi.png")])}
+                    ${card(["Game Code", GAME_REPO_URL, game("icon_github.svg")])}
+                    ${card(["Wiki Code", WIKI_REPO_URL, game("icon_github.svg")])}
                 </div>`)}
             </div>
-            <div><section class="panel news" tabindex="0" aria-label="What's New"><h2>What's New!</h2><div class="green" data-news><p>Loading…</p></div></section></div>
+            <div><section class="panel news" tabindex="0" aria-label="What's New"><h2>What's New!</h2><div class="green" data-news><p>Loading…</p></div></section>${sideAds()}</div>
         </div>
     </main>`;
 }
@@ -92,6 +100,7 @@ async function currentModes(): Promise<Raw> {
 }
 
 export function mountHome(root: HTMLElement) {
+    mountAds(root);
     const event = root.querySelector("[data-event]")!;
     const news = root.querySelector("[data-news]")!;
     currentModes()
