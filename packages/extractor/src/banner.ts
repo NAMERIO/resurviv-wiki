@@ -16,9 +16,13 @@ const GAP = 0.36;
 /** The picture chat apps such as Discord show under a link to the wiki: the game's banner with "WIKI" added. */
 export async function renderBanner() {
     const art = await loadImage(path.join(gameDir, "client/public/img/github_banner.png"));
-    const canvas = createCanvas(1200, 400);
+    // Only the part around the logo: the whole banner is so wide that chat apps show it as a thin strip.
+    const [cropX, cropWidth] = [337, 1400];
+    const scale = 1200 / cropWidth;
+    const canvas = createCanvas(1200, Math.floor(art.height * scale));
     const ctx = canvas.getContext("2d");
-    ctx.scale(canvas.width / art.width, canvas.width / art.width);
+    ctx.scale(scale, scale);
+    ctx.translate(-cropX, 0);
     ctx.drawImage(art, 0, 0);
 
     // Below the logo, which is centered on x 1035 of the picture.
