@@ -81,6 +81,7 @@ function renderChrome() {
     const visits = document.querySelector<HTMLElement>("[data-visits]")!;
     totalVisits()
         .then((total) => {
+            if (!total) return;
             visits.innerHTML = html`<b>${total.toLocaleString()}</b> ${total === 1 ? "visit" : "visits"}`.value;
             visits.hidden = false;
         })
