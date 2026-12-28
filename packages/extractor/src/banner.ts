@@ -1,44 +1,49 @@
 import fs from "node:fs";
 import path from "node:path";
-import { createCanvas, GlobalFonts, loadImage } from "@napi-rs/canvas";
+import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { gameDir, outDir } from "./game.ts";
 
-const W = 1200;
-const H = 630;
+type Point = [x: number, y: number];
 
-/** The picture chat apps such as Discord show under a link to the wiki. */
+/** Letters as pen strokes, to match the logo's rounded handwriting. 1 is the height of a letter. */
+const LETTERS: Record<string, { width: number; strokes: Point[][] }> = {
+    W: { width: 1.12, strokes: [[[0, 0], [0.25, 1], [0.55, 0.25], [0.8, 1], [1.1, -0.04]]] },
+    I: { width: 0.02, strokes: [[[0, 0], [0.02, 1]]] },
+    K: { width: 0.68, strokes: [[[0.02, 0], [0, 1]], [[0.62, -0.02], [0.06, 0.55], [0.66, 1.02]]] },
+};
+const GAP = 0.36;
+
+/** The picture chat apps such as Discord show under a link to the wiki: the game's banner with "WIKI" added. */
 export async function renderBanner() {
-    GlobalFonts.registerFromPath(path.join(gameDir, "client/public/fonts/roboto-condensed-latin-700-normal.woff2"), "Banner Font");
-    const canvas = createCanvas(W, H);
+    const art = await loadImage(path.join(gameDir, "client/public/img/github_banner.png"));
+    const canvas = createCanvas(1200, 400);
     const ctx = canvas.getContext("2d");
-    const splash = await loadImage(path.join(gameDir, "client/public/img/main_splash.png"));
-    const scale = Math.max(W / splash.width, H / splash.height);
-    ctx.drawImage(splash, 0, 0, splash.width * scale, splash.height * scale);
-    ctx.fillStyle = "rgba(8, 18, 4, 0.6)";
-    ctx.fillRect(0, 0, W, H);
+    ctx.scale(canvas.width / art.width, canvas.width / art.width);
+    ctx.drawImage(art, 0, 0);
 
-    ctx.shadowColor = "#000";
-    ctx.shadowBlur = 8;
-    ctx.shadowOffsetX = ctx.shadowOffsetY = 6;
-    ctx.textBaseline = "middle";
+    // Below the logo, which is centered on x 1035 of the picture.
+    const [center, top, height] = [1035, 482, 120];
+    const word = [..."WIKI"];
+    let x = center - ((word.reduce((sum, l) => sum + LETTERS[l].width, 0) + GAP * (word.length - 1)) * height) / 2;
+    const strokes: Point[][] = [];
+    word.forEach((letter, i) => {
+        const y = top + (i % 2 ? -0.03 : 0.02) * height;
+        for (const stroke of LETTERS[letter].strokes) strokes.push(stroke.map(([a, b]) => [x + a * height, y + b * height]));
+        x += (LETTERS[letter].width + GAP) * height;
+    });
 
-    // The title in the colors of the game's logo.
-    ctx.font = '700 150px "Banner Font"';
-    const title: [string, string][] = [["RE", "#ffe600"], ["SURVIV", "#ffffff"], [" WIKI", "#1dfc1d"]];
-    let x = (W - title.reduce((sum, [text]) => sum + ctx.measureText(text).width, 0)) / 2;
-    const [left, width] = [x - 40, W - 2 * (x - 40)];
-    for (const [text, color] of title) {
-        ctx.fillStyle = color;
-        ctx.fillText(text, x, 281);
-        x += ctx.measureText(text).width;
-    }
-    ctx.strokeStyle = "#fff";
-    ctx.lineWidth = 10;
-    ctx.strokeRect(left, 175, width, 180);
-
-    ctx.font = '700 48px "Banner Font"';
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#fff";
-    ctx.fillText("Skins  •  Guns  •  Maps  •  Crates  •  Loot Tables", W / 2, 440);
-    fs.writeFileSync(path.join(outDir, "img/site/banner.jpg"), await canvas.encode("jpeg", 88));
+    ctx.lineCap = ctx.lineJoin = "round";
+    const draw = (color: string, width: number, offset = 0) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        for (const stroke of strokes) {
+            ctx.beginPath();
+            for (const [a, b] of stroke) ctx.lineTo(a + offset, b + offset);
+            ctx.stroke();
+        }
+    };
+    for (let offset = 22; offset >= 0; offset--) draw("#000", 46, offset);
+    draw("#444", 46);
+    draw("#fff", 30);
+    fs.writeFileSync(path.join(outDir, "img/site/banner.jpg"), await canvas.encode("jpeg", 90));
 }
