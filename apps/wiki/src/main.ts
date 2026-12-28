@@ -11,6 +11,7 @@ import { home, mountHome } from "./pages/home.ts";
 import { lootPage } from "./pages/loot.ts";
 import { bundles, mountBundles, spinCrates } from "./pages/shop.ts";
 import { mountSounds } from "./sound.ts";
+import { mountSources } from "./sources.ts";
 import { href, image, tiles } from "./ui.ts";
 import { countVisit, totalVisits } from "./visits.ts";
 
@@ -244,6 +245,7 @@ try {
     renderChrome();
     mountSounds();
     mountDownloads(main);
+    mountSources(main);
     addEventListener("hashchange", route);
     await route();
     countVisit();

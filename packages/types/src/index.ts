@@ -288,6 +288,16 @@ export interface Release {
     lines: string[];
 }
 
+/** The game's files behind each page, as links into its repo. */
+export interface SourceData {
+    /** Goes before each file. */
+    base: string;
+    /** Paths in the repo. Code ends in the line of the definition, e.g. `#L12`. */
+    files: string[];
+    /** Page or building variant id -> indexes into `files`. */
+    pages: Record<string, number[]>;
+}
+
 /** map key -> tier -> `[item or tier ("" = nothing), count, weight]` */
 export type LootData = Record<string, Record<string, [string, number, number][]>>;
 

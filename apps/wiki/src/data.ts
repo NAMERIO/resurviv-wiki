@@ -6,6 +6,7 @@ import type {
     MapImage,
     ModeEntry,
     ObstacleEntry,
+    SourceData,
     WikiData,
 } from "@resurviv-wiki/types";
 
@@ -47,6 +48,16 @@ export function loadLoot(): Promise<LootData> {
     });
     lootPromise.catch(() => (lootPromise = undefined));
     return lootPromise;
+}
+
+let sourcesPromise: Promise<SourceData> | undefined;
+export function loadSources(): Promise<SourceData> {
+    sourcesPromise ??= fetch("./data/sources.json").then((res) => {
+        if (!res.ok) throw new Error(`sources.json: ${res.status}`);
+        return res.json();
+    });
+    sourcesPromise.catch(() => (sourcesPromise = undefined));
+    return sourcesPromise;
 }
 
 /** Finds a page by its own id or by the id of anything it documents. */

@@ -196,6 +196,17 @@ async function render(
     return { src: file, w: canvas.width, h: canvas.height };
 }
 
+/** The map a building is drawn as it looks on. */
+const mapFor = (id: string, modes: string[]) =>
+    variantSuffixes[splitVariant(id)[1]]?.[1] || ["br_main", "main"].find((m) => modes.includes(m)) || modes[0];
+
+/** Every sprite in a building's pictures. */
+export function buildingSprites(id: string, modes: string[]): string[] {
+    const scene: Scene = { sprites: [], patches: [] };
+    place(scene, id, { x: 0, y: 0 }, 0, 0, 1, replacementsOf(mapFor(id, modes)), true);
+    return [...new Set(scene.sprites.map((s) => s.sprite))];
+}
+
 async function renderViews(id: string, map: string) {
     const scene: Scene = { sprites: [], patches: [] };
     place(scene, id, { x: 0, y: 0 }, 0, 0, 1, replacementsOf(map), true);
@@ -301,9 +312,8 @@ export async function extractBuildings(reachable: Map<string, Set<string>>) {
                 members.map(async (id): Promise<BuildingVariant> => {
                     const suffix = splitVariant(id)[1];
                     const modes = [...reachable].filter(([, s]) => s.has(id)).map(([m]) => m);
-                    const [suffixLabel, suffixMap] = variantSuffixes[suffix] ?? ["Default", ""];
-                    const map =
-                        suffixMap || ["br_main", "main"].find((m) => modes.includes(m)) || modes[0];
+                    const [suffixLabel] = variantSuffixes[suffix] ?? ["Default"];
+                    const map = mapFor(id, modes);
                     const def = MapObjectDefs[id];
                     const info: InfoRow[] = [["Game ID", id]];
                     const walls = def.ceiling?.destroy?.wallCount;

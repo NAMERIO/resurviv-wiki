@@ -4,6 +4,7 @@ import { gunDamage, gunInfobox, gunLinks, gunTabs } from "./gun.ts";
 import { mountHolders } from "../holders.ts";
 import { html, Raw } from "../html.ts";
 import { player } from "../sound.ts";
+import { sourceBox } from "../sources.ts";
 import { breadcrumbs, cell, cells, heldViewer, hexColor, image, infobox, infoRows, inline, mountHeld, mountPicker, navbox, percent, section, tierName, tiles, titleCase, wikiText } from "../ui.ts";
 
 const tierLink = (mode: string, tier: string) =>
@@ -21,6 +22,7 @@ function frame(entry: Entry, box: Raw, body: (Raw | false)[], tabs: Raw | false 
             ${body}
         </article>
         ${navbox(entry)}
+        ${sourceBox(entry.id)}
     </main>`;
 }
 
@@ -188,6 +190,7 @@ function building(entry: BuildingEntry): Raw {
         )}</div>`}
         <article class="article" data-building>${buildingBody(entry, entry.variants[0])}</article>
         ${navbox(entry)}
+        <div data-variant-sources>${sourceBox(entry.variants[0].id)}</div>
     </main>`;
 }
 
@@ -210,6 +213,7 @@ function mountBuilding(root: HTMLElement, entry: BuildingEntry, requested: strin
         if (!variant) return;
         for (const tab of variantTabs) tab.ariaSelected = String(tab.dataset.variant === id);
         article.innerHTML = buildingBody(entry, variant).value;
+        root.querySelector("[data-variant-sources]")!.innerHTML = sourceBox(id).value;
         bindViews();
     };
     for (const tab of variantTabs) tab.addEventListener("click", () => select(tab.dataset.variant!));

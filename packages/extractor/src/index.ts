@@ -10,6 +10,7 @@ import { GameConfig, GameObjectDefs, gameDir, gameVersion, MapDefs, outDir } fro
 import { extractBundles, extractCrates, extractItems, extractPasses, streakEffects } from "./items.ts";
 import { renderMaps } from "./maps.ts";
 import { missingSounds } from "./sounds.ts";
+import { extractSources } from "./sources.ts";
 import { titleCase } from "./names.ts";
 import { extractLoot, extractModes, extractObstacles } from "./world.ts";
 
@@ -66,6 +67,8 @@ for (const entry of data.entries) {
 fs.mkdirSync(path.join(outDir, "data"), { recursive: true });
 fs.writeFileSync(path.join(outDir, "data/wiki.json"), JSON.stringify(data));
 fs.writeFileSync(path.join(outDir, "data/loot.json"), JSON.stringify(extractLoot()));
+
+fs.writeFileSync(path.join(outDir, "data/sources.json"), JSON.stringify(extractSources(data.entries)));
 
 const site = path.join(outDir, "img/site");
 fs.mkdirSync(site, { recursive: true });
