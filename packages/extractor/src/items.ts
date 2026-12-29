@@ -194,7 +194,7 @@ function outfitSprites(def: any, up = false): Sprite[] {
     const img = def.skinImg;
     const hands = [
         at(img.handSprite, 14, -12.25, 0.205, img.handTint),
-        at(img.handSprite, 14, 12.25, 0.205, img.handTint),
+        at(img.handSpriteR ?? img.handSprite, 14, 12.25, 0.205, img.handTint),
     ];
     const front = img.frontSprite
         ? [at(img.frontSprite, img.frontSpritePos?.x ?? 0, img.frontSpritePos?.y ?? 0, 0.27)]
@@ -233,7 +233,12 @@ async function skinDetails(id: string, def: any, icon: string): Promise<SkinDeta
     const prop = def.obstacleType && MapObjectDefs[def.obstacleType]?.img?.sprite;
     const parts = [
         await part("Body", img.baseSprite, img.baseTint),
-        await part("Hand", img.handSprite, img.handTint),
+        ...(img.handSpriteR
+            ? [
+                  await part("Left hand", img.handSprite, img.handTint),
+                  await part("Right hand", img.handSpriteR, img.handTint),
+              ]
+            : [await part("Hand", img.handSprite, img.handTint)]),
         await part("Pack", img.backpackSprite, img.backpackTint),
         await part("Foot", img.footSprite, img.footTint, 0),
     ];
