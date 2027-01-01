@@ -102,9 +102,12 @@ function bounds(rig: Omit<PlayerPicture, "box">): PlayerPicture["box"] {
     };
     for (const image of rig.body) add(place(image.x, 0), image);
     pose(rig.rest);
-    for (const name of [...rig.pull, ...rig.attack]) {
+    for (const name of [...rig.pull, ...rig.inspect, ...rig.attack]) {
         const anim = meleeAnims[name];
-        for (let time = 0; time <= anim.frames.at(-1)![0]; time += 1 / 60) {
+        const times = anim.frames.map((f) => f[0]);
+        const end = times.at(-1)!;
+        for (let time = 0; time < end; time += 1 / 60) times.push(time);
+        for (const time of times) {
             const bones = at(anim, rig.rest, time);
             pose(bones);
             if (rig.mirror) pose(mirrored(bones));
@@ -152,12 +155,13 @@ export async function equippedPicture(def: any): Promise<PlayerPicture | undefin
     };
 
     const pull: string[] = [...new Set<string>(def.anim.deployAnims ?? [])];
+    const inspect: string[] = [...new Set<string>(def.anim.idleAnims ?? [])];
     const attack: string[] = [...new Set<string>(def.anim.attackAnims)];
-    for (const name of [...pull, ...attack]) addAnim(name);
+    for (const name of [...pull, ...inspect, ...attack]) addAnim(name);
     const idle = idlePoses[def.anim.idlePose];
     const still: BonePose = [0, 0, 0, 0, 0];
     const sounds = Object.fromEntries(
-        (await Promise.all(["deploy", "swing"].map(async (key) => [key, (await copySound(def.sound[key]))?.src]))).filter(([, src]) => src),
+        (await Promise.all(["deploy", "swing", "idle"].map(async (key) => [key, (await copySound(def.sound[key]))?.src]))).filter(([, src]) => src),
     );
     const flips = (world?.deployFrames ?? []).map((sprite: string) => copySprite(sprite)).filter(Boolean);
     const rig = {
@@ -170,6 +174,7 @@ export async function equippedPicture(def: any): Promise<PlayerPicture | undefin
         ...(flips.length && { flips }),
         rest: [toPose(idle[Bones.HandL]), toPose(idle[Bones.HandR]), still, still],
         pull,
+        inspect,
         attack,
         ...(def.anim.attackAnims.length === 1 && attack[0] === "fists" && { mirror: true }),
         sounds,

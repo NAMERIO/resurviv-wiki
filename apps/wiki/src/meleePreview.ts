@@ -2,6 +2,8 @@ import type { BoneFrame, BonePose, Entry, MeleeAnim, PlayerPicture, RigImage } f
 import { wiki } from "./data.ts";
 import { html, Raw } from "./html.ts";
 
+type Play = "pull" | "inspect" | "attack";
+
 const MAX_WIDTH = 276;
 const MAX_HEIGHT = 300;
 const PIXELS_PER_UNIT = 2.74;
@@ -36,7 +38,7 @@ export function equippedViewer(entry: Entry, rig: PlayerPicture): Raw {
     return html`<div class="held" data-melee-preview>
         <div class="held-img"><svg viewBox="${box.join(" ")}" width="${Math.round(box[2] * scale)}" height="${Math.round(box[3] * scale)}" role="img" aria-label="${entry.name} equipped by a player in the Basic Outfit">${
             body.map((b) => picture(b, b.x ? move(b.x, 0) : ""))}${rig.leftOnTop ? [rightHand, leftHand] : [leftHand, rightHand]}</svg></div>
-        <div class="melee-controls">${rig.pull.length > 0 && html`<button type="button" data-play="pull">Pull out</button>`}<button type="button" data-play="attack">Attack</button></div>
+        <div class="melee-controls">${rig.pull.length > 0 && html`<button type="button" data-play="pull">Pull out</button>`}${rig.inspect.length > 0 && html`<button type="button" data-play="inspect">Inspect</button>`}<button type="button" data-play="attack">Attack</button></div>
         <p class="caption">${entry.name} equipped by a player</p>
     </div>`;
 }
@@ -77,11 +79,11 @@ export function mountMeleePreview(root: HTMLElement, rig: PlayerPicture) {
     };
     const order = (leftOnTop: boolean) => svg.append(...(leftOnTop ? [right, left] : [left, right]));
 
-    let current: "pull" | "attack" | undefined;
+    let current: Play | undefined;
     let run = 0;
-    const play = (kind: "pull" | "attack", audible: boolean) => {
-        // Like in the game, a swing has to finish before the next one.
-        if (kind === "attack" && current === "attack") return;
+    const play = (kind: Play, audible: boolean) => {
+        // Like in the game, a swing has to finish before the next one or an inspect.
+        if (kind !== "pull" && current === "attack") return;
         const names = rig[kind];
         const anim: MeleeAnim = wiki.meleeAnims[names[Math.floor(Math.random() * names.length)]];
         const mirror = !!rig.mirror && Math.random() < 0.5;
@@ -89,7 +91,7 @@ export function mountMeleePreview(root: HTMLElement, rig: PlayerPicture) {
         const sounds = audible ? [...anim.sounds] : [];
         const id = ++run;
         current = kind;
-        order(!!rig.leftOnTop || (kind === "pull" && !!anim.leftOnTop));
+        order(!!rig.leftOnTop || (kind !== "attack" && !!anim.leftOnTop));
         if (weapon) show(`/${rig.weapon!.src}`);
         let start: number | undefined;
         const tick = (now: number) => {
@@ -108,14 +110,14 @@ export function mountMeleePreview(root: HTMLElement, rig: PlayerPicture) {
                 return;
             }
             pose(posesAt(anim.frames, rig.rest, time, mirror));
-            if (kind === "pull" && flips.length) show(`/${rig.flips![Math.floor((time / length) * flips.length)]}`);
+            if (kind !== "attack" && flips.length) show(`/${rig.flips![Math.floor((time / length) * flips.length)]}`);
             requestAnimationFrame(tick);
         };
         requestAnimationFrame(tick);
     };
 
     for (const button of viewer.querySelectorAll<HTMLButtonElement>("[data-play]")) {
-        button.addEventListener("click", () => play(button.dataset.play as "pull" | "attack", true));
+        button.addEventListener("click", () => play(button.dataset.play as Play, true));
     }
     svg.addEventListener("click", () => play("attack", true));
     if (rig.pull.length && !matchMedia("(prefers-reduced-motion: reduce)").matches) play("pull", false);

@@ -159,11 +159,13 @@ export interface PlayerPicture {
     weapon?: RigImage & { pos: [number, number]; rot: number; scale: [number, number]; overHand?: boolean };
     swing?: RigImage & { anchor: [number, number]; pos: [number, number]; rot: number };
     leftOnTop?: boolean;
-    /** Pictures of the weapon to go through while pulling it out. */
+    /** Pictures of the weapon to go through while pulling it out or inspecting it. */
     flips?: string[];
     rest: BonePose[];
     /** Names in `WikiData.meleeAnims`. The game picks one at random. */
     pull: string[];
+    /** Played when the melee is picked while already holding it. */
+    inspect: string[];
     attack: string[];
     /** Whether either hand can attack. */
     mirror?: boolean;
