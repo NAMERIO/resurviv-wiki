@@ -1,4 +1,5 @@
 import type { InfoRow, ModeEntry } from "@resurviv-wiki/types";
+import { renderBikes } from "./bikes.ts";
 import { copySprite } from "./draw.ts";
 import { privateLobby } from "./game.ts";
 
@@ -171,7 +172,8 @@ const DETAILS: Record<string, Details> = {
     },
 };
 
-export function extractPrivateModes(maps: ModeEntry[]): ModeEntry[] {
+export async function extractPrivateModes(maps: ModeEntry[]): Promise<ModeEntry[]> {
+    const bikes = await renderBikes();
     return Object.keys(defs)
         .filter((id) => !/^bot_duel_(medium|hard|toxic)$/.test(id))
         .map((id): ModeEntry => {
@@ -195,6 +197,7 @@ export function extractPrivateModes(maps: ModeEntry[]): ModeEntry[] {
                 ...(map && { map }),
                 about: details.about,
                 ...(EMPTY_ARENAS.has(id) && { noLoot: true }),
+                ...(id === "deadly_trails" && { bikes }),
                 ...(details.gear && { gear: details.gear }),
                 spawns: own?.spawns ?? [],
                 randomSpawns: own?.randomSpawns ?? [],

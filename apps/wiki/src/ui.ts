@@ -1,4 +1,4 @@
-import type { Category, Entry, HeldImage, InfoGroup, InfoRow, PlayerPicture } from "@resurviv-wiki/types";
+import type { Category, Entry, HeldImage, InfoGroup, InfoRow } from "@resurviv-wiki/types";
 import { categoryName, COSMETICS, cosmeticUrl, find, groupBy, groupUrl, inCategory, modes, modeKey, RARITIES } from "./data.ts";
 import { html, Raw } from "./html.ts";
 
@@ -65,16 +65,6 @@ export function heldViewer(entry: Entry, held: HeldImage[]): Raw {
         ${held.map((h, i) => html`<div data-held-panel="${i}" ${i > 0 && html`hidden`}>
             <div class="held-img"><img src="/${h.src}" width="${Math.round(h.w / 1.46)}" height="${Math.round(h.h / 1.46)}" alt="${h.title} ${verb} by a player in the Basic Outfit" /></div>
             <p class="caption">${h.title} ${verb} by a player</p></div>`)}
-    </div>`;
-}
-
-export function equippedViewer(entry: Entry, { box, layers }: PlayerPicture): Raw {
-    const size = (units: number) => Math.round(units * 2.74);
-    return html`<div class="held">
-        <div class="held-img"><svg viewBox="${box.join(" ")}" width="${size(box[2])}" height="${size(box[3])}" role="img" aria-label="${entry.name} equipped by a player in the Basic Outfit">${layers.map(
-            (l) => html`<image href="/${l.src}" x="${-l.w / 2}" y="${-l.h / 2}" width="${l.w}" height="${l.h}" transform="translate(${l.x} ${l.y}) rotate(${l.rot})" />`,
-        )}</svg></div>
-        <p class="caption">${entry.name} equipped by a player</p>
     </div>`;
 }
 

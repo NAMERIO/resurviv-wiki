@@ -130,20 +130,44 @@ export interface HeldImage {
     h: number;
 }
 
-/** A sprite centered on `x`, `y` and turned by `rot` degrees. */
-export interface PlayerLayer {
-    src: string;
-    x: number;
-    y: number;
-    w: number;
-    h: number;
-    rot: number;
+/** How a bone is moved, in the game's units: turned by `rot` radians around a point, then moved. */
+export type BonePose = [pivotX: number, pivotY: number, rot: number, x: number, y: number];
+
+/** A missing pose leaves that part where it is when standing still. */
+export type BoneFrame = [time: number, left: BonePose | null, right: BonePose | null, swing: BonePose | null, weapon: BonePose | null];
+
+export interface MeleeAnim {
+    frames: BoneFrame[];
+    sounds: [time: number, sound: string][];
+    leftOnTop?: boolean;
 }
 
-/** A player the page puts together from sprites, bottom layer first. `box` is an SVG viewBox. */
+export interface RigImage {
+    src: string;
+    w: number;
+    h: number;
+}
+
+/** A player holding a melee, which the page puts together from sprites so that it can move. */
 export interface PlayerPicture {
+    /** An SVG viewBox with room for every animation. */
     box: [x: number, y: number, w: number, h: number];
-    layers: PlayerLayer[];
+    body: (RigImage & { x: number })[];
+    /** `rot` is in degrees. */
+    left: RigImage & { rot: number };
+    right: RigImage & { rot: number };
+    weapon?: RigImage & { pos: [number, number]; rot: number; scale: [number, number]; overHand?: boolean };
+    swing?: RigImage & { anchor: [number, number]; pos: [number, number]; rot: number };
+    leftOnTop?: boolean;
+    /** Pictures of the weapon to go through while pulling it out. */
+    flips?: string[];
+    rest: BonePose[];
+    /** Names in `WikiData.meleeAnims`. The game picks one at random. */
+    pull: string[];
+    attack: string[];
+    /** Whether either hand can attack. */
+    mirror?: boolean;
+    sounds: Record<string, string>;
 }
 
 export interface MediaImage {
@@ -238,6 +262,7 @@ export interface ModeEntry extends EntryBase {
     map?: string;
     about?: string[];
     noLoot?: boolean;
+    bikes?: MapImage;
     gear?: [label: string, items: string[]][];
     spawns: [id: string, amount: string][];
     randomSpawns: { choose: number; from: string[] }[];
@@ -319,6 +344,7 @@ export interface WikiData {
     entries: Entry[];
     armor: ArmorData;
     aliases: Record<string, string>;
+    meleeAnims: Record<string, MeleeAnim>;
 }
 
 export interface Release {

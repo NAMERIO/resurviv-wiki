@@ -1,6 +1,7 @@
 import path from "node:path";
 import { createCanvas, GlobalFonts, type SKRSContext2D } from "@napi-rs/canvas";
 import type { MapImage } from "@resurviv-wiki/types";
+import { drawArenaRiders } from "./bikes.ts";
 import { css, drawSprite, saveWebp } from "./draw.ts";
 import { GameConfig, gameDir, generateMap, MapDefs, MapObjectDefs, mapTools, privateLobby } from "./game.ts";
 
@@ -67,7 +68,7 @@ function arena(key: string): { x: number; y: number; w: number; h: number; color
     return undefined;
 }
 
-async function renderMap(key: string): Promise<MapImage> {
+export async function renderMap(key: string): Promise<MapImage> {
     const { msg, terrain } = generateMap(key);
     const { collider, math, util, generateJaggedAabbPoints } = mapTools;
     const { width, height, seed } = msg;
@@ -117,6 +118,13 @@ async function renderMap(key: string): Promise<MapImage> {
     ctx.stroke();
     patches(1);
     for (const s of arena(key) ?? []) fill(s.color, () => ctx.rect(width / 2 + s.x, height / 2 + s.y, s.w, s.h));
+
+    if (key === "deadly_trails") {
+        ctx.save();
+        ctx.setTransform(scale, 0, 0, scale, canvas.width / 2, canvas.height / 2);
+        await drawArenaRiders(ctx);
+        ctx.restore();
+    }
 
     const pictured = (type: string) => !!MapDefs[key].gameMode.amongUsMode && type === "cafetria_01";
     const objects = msg.objects.filter((o: any) => MapObjectDefs[o.type].type !== "structure");

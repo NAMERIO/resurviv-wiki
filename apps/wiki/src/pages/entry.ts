@@ -4,9 +4,10 @@ import { fold, gunDamage, gunInfobox, gunLinks, gunTabs } from "./gun.ts";
 import { effectPreview, mountEffectPreview } from "../effectPreview.ts";
 import { mountHolders } from "../holders.ts";
 import { html, Raw } from "../html.ts";
+import { equippedViewer, mountMeleePreview } from "../meleePreview.ts";
 import { player } from "../sound.ts";
 import { sourceBox } from "../sources.ts";
-import { breadcrumbs, cell, cells, equippedViewer, heldViewer, hexColor, image, infobox, infoRows, inline, mountHeld, mountPicker, navbox, percent, section, swatchHex, tierName, tiles, titleCase, wikiText } from "../ui.ts";
+import { breadcrumbs, cell, cells, heldViewer, hexColor, image, infobox, infoRows, inline, mountHeld, mountPicker, navbox, percent, section, swatchHex, tierName, tiles, titleCase, wikiText } from "../ui.ts";
 
 const tierLink = (mode: string, tier: string) =>
     html`<a href="/loot/${mode}/${encodeURIComponent(tier)}/">${tierName(tier)}</a>`;
@@ -124,6 +125,7 @@ async function mountItem(root: HTMLElement, entry: ItemEntry) {
     const holders = root.querySelector<HTMLElement>("[data-holders]");
     if (holders) mountHolders(holders, entry.id);
     mountHeld(root);
+    if (entry.equipped) mountMeleePreview(root, entry.equipped);
     if (entry.effect) mountEffectPreview(root, entry.effect).catch(console.error);
 
     const slot = root.querySelector<HTMLElement>("[data-loot]")!;
@@ -313,6 +315,9 @@ function mode(entry: ModeEntry): Raw {
         entry.about ? privateIntro(entry) : html`<p><b>${entry.name}</b> is a ${entry.group.toLowerCase()} game mode.
             See its <a href="/loot/${modeKey(entry)}/">loot tables</a>.</p>`,
         section("Map", mapPicture(entry)),
+        section("Motorcycles", entry.bikes && html`<div class="layouts"><figure><a href="/${entry.bikes.src}" target="_blank">
+            <img src="/${entry.bikes.src}" width="${entry.bikes.w}" height="${entry.bikes.h}" alt="Players riding motorcycles in ${entry.name}" loading="lazy" /></a>
+            <figcaption><b>Up close</b> Each player's bike and trail have their own color.</figcaption></figure></div>`),
         !!entry.about && section("How it works", html`${entry.about.map((text) => html`<p>${text}</p>`)}`),
         !!entry.gear && section("Gear", html`${entry.gear.map(([label, ids]) => html`<h3>${label}</h3>${tiles(known(ids))}`)}`),
         section("Buildings", buildings.length > 0 && table(buildings)),

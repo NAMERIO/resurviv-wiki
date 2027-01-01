@@ -52,6 +52,8 @@ export const currentPass: string = (await load("shared/defs/gameObjects/passDefs
 
 export const streaks: Defs = await load("shared/defs/gameObjects/damageStreakDefs.ts");
 
+export const vehicles: Defs = (await load("shared/defs/vehicleDefs.ts")).VehicleDefs;
+
 export const GameConfig: Defs = (await load("shared/gameConfig.ts")).GameConfig;
 
 export const mapTools: Defs = {
@@ -98,6 +100,10 @@ export function generateMap(mapName: string): { msg: any; terrain: any; failed: 
 }
 
 const anim = await load("client/src/animData.ts");
+export const animations: Defs = anim.Animations;
+export const idlePoses: Defs = anim.IdlePoses;
+export const Bones: Record<string, number> = anim.Bones;
+
 type Point = { x: number; y: number };
 export const handPositions = (pose: string): { left: Point; right: Point } => {
     const bones = anim.IdlePoses[pose];

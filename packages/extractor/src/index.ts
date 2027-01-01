@@ -10,6 +10,7 @@ import { GameConfig, GameObjectDefs, gameDir, gameVersion, MapDefs, outDir } fro
 import { renderPlayer } from "./held.ts";
 import { extractBundles, extractCrates, extractItems, extractPasses, streakEffects } from "./items.ts";
 import { renderMaps } from "./maps.ts";
+import { meleeAnims } from "./melee.ts";
 import { copyShopIcons, shop } from "./shop.ts";
 import { missingSounds } from "./sounds.ts";
 import { extractSources } from "./sources.ts";
@@ -28,7 +29,7 @@ const [items, obstacles, buildings] = await Promise.all([
     extractObstacles(used),
     extractBuildings(reachable),
 ]);
-const modes = extractModes();
+const modes = await extractModes();
 
 const reductions = (slot: string) => [
     0,
@@ -50,6 +51,7 @@ const data: WikiData = {
         health: GameConfig.player.health,
     },
     entries: [...items, ...buildings.entries, ...obstacles, ...modes],
+    meleeAnims,
     aliases: { ...buildings.aliases, ...streakEffects },
 };
 

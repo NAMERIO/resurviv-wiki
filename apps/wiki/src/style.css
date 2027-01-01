@@ -239,6 +239,8 @@ button:disabled { opacity: .6; cursor: default; }
 .viewer a { display: block; }
 .viewer img { display: block; width: 100%; height: auto; max-height: 420px; object-fit: contain; background: var(--green); }
 
+.held-img:has(+ .melee-controls) svg { cursor: pointer; }
+.melee-controls { display: flex; justify-content: center; gap: 8px; padding: 4px 8px 8px; }
 .effect-preview { background: #1b1f16; }
 .effect-preview canvas { display: block; width: 100%; max-width: 480px; margin: auto; aspect-ratio: 20 / 17; cursor: pointer; }
 .effect-controls { display: grid; justify-items: center; padding: 6px 12px; }
