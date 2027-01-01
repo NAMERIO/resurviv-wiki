@@ -14,6 +14,8 @@ export interface Sprite {
     tint: number;
     alpha: number;
     anchor?: { x: number; y: number };
+    /** Fill the sprite's shape with the galaxy texture, with a dark edge this wide (share of its size). */
+    galaxy?: { x: number; y: number; outline: number };
 }
 
 interface Loaded {
@@ -69,6 +71,30 @@ function tint(sprite: string, img: Image, color: number): Image | Canvas {
     return canvas;
 }
 
+/** Mirrors `galaxyFragmentShader` in the game client's player.ts, at its first frame. */
+async function galaxyFill(img: Image, { x, y, outline }: NonNullable<Sprite["galaxy"]>, scale: number) {
+    const texture = (await loadSprite("galaxy-outfit-texture"))!.img;
+    const { width: w, height: h } = img;
+    const fill = createCanvas(w, h);
+    const ctx = fill.getContext("2d");
+    ctx.scale(1 / scale, 1 / scale);
+    ctx.drawImage(texture, -x, -y);
+    ctx.resetTransform();
+    ctx.globalCompositeOperation = "destination-in";
+    for (let i = 0; i < (outline ? 8 : 1); i++) {
+        const angle = (i * Math.PI) / 4;
+        ctx.drawImage(img, Math.cos(angle) * outline * w, Math.sin(angle) * outline * h);
+    }
+    const canvas = createCanvas(w, h);
+    const out = canvas.getContext("2d");
+    out.drawImage(img, 0, 0);
+    out.globalCompositeOperation = "source-in";
+    out.fillRect(0, 0, w, h);
+    out.globalCompositeOperation = "source-atop";
+    out.drawImage(fill, 0, 0);
+    return canvas;
+}
+
 export const css = (color: number) => `#${color.toString(16).padStart(6, "0")}`;
 
 export async function drawSprite(ctx: SKRSContext2D, s: Sprite) {
@@ -81,7 +107,7 @@ export async function drawSprite(ctx: SKRSContext2D, s: Sprite) {
     ctx.scale(s.sx, s.sy);
     ctx.globalAlpha = s.alpha;
     ctx.drawImage(
-        tint(s.sprite, sprite.img, s.tint),
+        s.galaxy ? await galaxyFill(sprite.img, s.galaxy, s.sx) : tint(s.sprite, sprite.img, s.tint),
         -anchor.x * sprite.w,
         -anchor.y * sprite.h,
         sprite.w,

@@ -181,7 +181,7 @@ dl { margin: 0; }
 .held .tabs button { flex: 1 1 auto; border-radius: 0; padding: 8px 6px; font-size: 13px; background: var(--edge-panel); }
 .held .tabs button[aria-selected="true"] { background: var(--green); color: #fff; }
 .held-img { display: grid; place-items: center; min-height: 120px; padding: 14px 6px 8px; }
-.held-img img { max-width: 100%; height: auto; }
+.held-img img, .held-img svg { max-width: 100%; height: auto; }
 .hex { padding: 1px 4px; border-radius: 2px; }
 .fold > summary { position: relative; cursor: pointer; list-style: none; padding: 7px 34px; background: var(--button); color: #fff; border-top: 1px solid var(--green-edge); font: 700 16px/1.4 var(--display); text-shadow: 0 1px 2px #0009; }
 .fold > summary::-webkit-details-marker { display: none; }

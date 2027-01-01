@@ -6,7 +6,7 @@ import { mountHolders } from "../holders.ts";
 import { html, Raw } from "../html.ts";
 import { player } from "../sound.ts";
 import { sourceBox } from "../sources.ts";
-import { breadcrumbs, cell, cells, heldViewer, hexColor, image, infobox, infoRows, inline, mountHeld, mountPicker, navbox, percent, section, swatchHex, tierName, tiles, titleCase, wikiText } from "../ui.ts";
+import { breadcrumbs, cell, cells, equippedViewer, heldViewer, hexColor, image, infobox, infoRows, inline, mountHeld, mountPicker, navbox, percent, section, swatchHex, tierName, tiles, titleCase, wikiText } from "../ui.ts";
 
 const tierLink = (mode: string, tier: string) =>
     html`<a href="/loot/${mode}/${encodeURIComponent(tier)}/">${tierName(tier)}</a>`;
@@ -95,7 +95,7 @@ function mediaBox(entry: ItemEntry, { images, sounds }: ItemMedia): Raw {
 function item(entry: ItemEntry): Raw {
     const intro = html`<p><b>${entry.name}</b> is ${NOUNS[entry.cat]} in Resurviv.</p>`;
     const { skin, gun } = entry;
-    const box = skin ? skinInfobox(entry, skin) : gun ? gunInfobox(entry, gun) : infobox(entry, html`${entry.effect ? effectViewer(entry, entry.effect) : picture(entry)}${entry.held && heldViewer(entry, entry.held)}`, entry.info, !!entry.media && mediaBox(entry, entry.media));
+    const box = skin ? skinInfobox(entry, skin) : gun ? gunInfobox(entry, gun) : infobox(entry, html`${entry.effect ? effectViewer(entry, entry.effect) : picture(entry)}${entry.held && heldViewer(entry, entry.held)}${entry.equipped && equippedViewer(entry, entry.equipped)}`, entry.info, !!entry.media && mediaBox(entry, entry.media));
     return frame(entry, box, [
         intro,
         entry.cat === "streaks" && html`<p>Pick it in your loadout, then deal damage to charge it. When it is ready, activate it by clicking its icon, or with a key you set in the game's settings. See all <a href="/streaks/">streak perks</a>.</p>`,

@@ -130,6 +130,22 @@ export interface HeldImage {
     h: number;
 }
 
+/** A sprite centered on `x`, `y` and turned by `rot` degrees. */
+export interface PlayerLayer {
+    src: string;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    rot: number;
+}
+
+/** A player the page puts together from sprites, bottom layer first. `box` is an SVG viewBox. */
+export interface PlayerPicture {
+    box: [x: number, y: number, w: number, h: number];
+    layers: PlayerLayer[];
+}
+
 export interface MediaImage {
     label: string;
     srcs: string[];
@@ -178,6 +194,7 @@ export interface ItemEntry extends EntryBase {
     related?: string[];
     skin?: SkinDetails;
     held?: HeldImage[];
+    equipped?: PlayerPicture;
     gun?: GunDetails;
     media?: ItemMedia;
     effect?: Effect;

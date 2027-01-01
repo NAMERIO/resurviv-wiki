@@ -109,6 +109,8 @@ export const soundPaths: Record<string, string> = Object.fromEntries(
 
 const atlas = await load("client/atlas-builder/atlasDefs.ts");
 export const scaledSprites: Record<string, number> = atlas.scaledSprites;
+/** Degrees the game turns a sprite by when it packs its atlas. */
+export const rotatedSprites: Record<string, number> = (await load("client/atlas-builder/rotatedSprites.ts")).rotatedSprites;
 
 export const strings: Record<string, string> = JSON.parse(
     fs.readFileSync(path.join(gameDir, "client/src/en.json"), "utf8"),

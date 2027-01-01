@@ -2,7 +2,7 @@ import type { Bundle, InfoGroup, InfoRow, ItemEntry, ItemSource, PassSeason, Ski
 import { copySprite, loadSprite, renderIcon, type Sprite } from "./draw.ts";
 import { bundleDefs, currentPass, GameObjectDefs, lootBoxDefs, MapDefs, MapObjectDefs, spriteFile, streaks } from "./game.ts";
 import { gunDetails } from "./guns.ts";
-import { heldImages } from "./held.ts";
+import { equippedPicture, heldImages } from "./held.ts";
 import { itemEffect, itemMedia } from "./media.ts";
 import { localized, titleCase } from "./names.ts";
 import { shop } from "./shop.ts";
@@ -478,6 +478,7 @@ export async function extractItems(): Promise<ItemEntry[]> {
                     ? Object.keys(GameObjectDefs).filter((k) => GameObjectDefs[k].gunType === id)
                     : [];
             const held = await heldImages(id, def, name);
+            const equipped = await equippedPicture(def);
             const media = await itemMedia(def);
             const effect = itemEffect(def);
             return {
@@ -491,6 +492,7 @@ export async function extractItems(): Promise<ItemEntry[]> {
                 ...(related.length && { related }),
                 ...(def.type === "outfit" && { skin: await skinDetails(id, def, img) }),
                 ...(held && { held }),
+                ...(equipped && { equipped }),
                 ...(def.type === "gun" && { gun: await gunDetails(id, def) }),
                 ...(media && { media }),
                 ...(effect && { effect }),
