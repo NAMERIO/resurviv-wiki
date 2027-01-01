@@ -11,6 +11,7 @@ import { renderPlayer } from "./held.ts";
 import { extractBundles, extractCrates, extractItems, extractPasses, streakEffects } from "./items.ts";
 import { renderMaps } from "./maps.ts";
 import { meleeAnims } from "./melee.ts";
+import { extractPuzzles } from "./puzzles.ts";
 import { copyShopIcons, shop } from "./shop.ts";
 import { missingSounds } from "./sounds.ts";
 import { extractSources } from "./sources.ts";
@@ -52,6 +53,7 @@ const data: WikiData = {
     },
     entries: [...items, ...buildings.entries, ...obstacles, ...modes],
     meleeAnims,
+    puzzles: await extractPuzzles(buildings),
     aliases: { ...buildings.aliases, ...streakEffects },
 };
 

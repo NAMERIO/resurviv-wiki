@@ -52,6 +52,8 @@ export const currentPass: string = (await load("shared/defs/gameObjects/passDefs
 
 export const streaks: Defs = await load("shared/defs/gameObjects/damageStreakDefs.ts");
 
+export const puzzleCodes: Record<string, string[]> = (await load("shared/defs/puzzles.ts")).Puzzles;
+
 export const vehicles: Defs = (await load("shared/defs/vehicleDefs.ts")).VehicleDefs;
 
 export const GameConfig: Defs = (await load("shared/gameConfig.ts")).GameConfig;

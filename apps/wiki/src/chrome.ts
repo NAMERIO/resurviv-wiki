@@ -13,7 +13,7 @@ const MENUS: [string, [label: string, url: string][]][] = [
     ["Buildings", [["All Buildings", "/buildings/"], ...["Landmarks", "Houses & Barns", "Warehouses & Containers", "Bunkers", "Camps & Towns", "Bridges", "Caches & Cover", "Rooms & Extras"].map((g) => groupLink("buildings", g))]],
     ["Main Weapons", [["All Guns", "/guns/"], groupLink("guns", "9mm"), groupLink("guns", "5.56mm"), groupLink("guns", "7.62mm"), groupLink("guns", "12 Gauge"), groupLink("guns", ".45 ACP"), ["Ammo", "/ammo/"]]],
     ["Other Weapons", [groupLink("melee", "Weapons", "Melee Weapons"), ["Throwables", "/throwables/"]]],
-    ["Gameplay", [["How to Play", "/how-to-play/"], ["Game Modes", "/modes/"], groupLink("modes", PRIVATE_LOBBY, "Private Lobby Modes"), ["Loot Tables", "/loot/"], ["Equipment", "/gear/"], ["Consumables", "/healing/"], ["Perks", "/perks/"], ["Streak Perks", "/streaks/"], ["Roles", "/roles/"]]],
+    ["Gameplay", [["How to Play", "/how-to-play/"], ["Codes and Puzzles", "/codes/"], ["Game Modes", "/modes/"], groupLink("modes", PRIVATE_LOBBY, "Private Lobby Modes"), ["Loot Tables", "/loot/"], ["Equipment", "/gear/"], ["Consumables", "/healing/"], ["Perks", "/perks/"], ["Streak Perks", "/streaks/"], ["Roles", "/roles/"]]],
     ["Cosmetics", [["All Cosmetics", "/cosmetics/"], ...COSMETICS.map((c): [string, string] => [c.name, cosmeticUrl(c)]), ["Survivr Pass", "/pass/"]]],
     ["Shop", [["Shop", "/shop/"], ["Golden Potatoes (GP)", "/gp/"], ["Bundles", "/bundles/"], ["Spin Crates", "/crates/"], ["Vault", "/vault/"], ["Market and Auctions", "/market/"]]],
     ["Community", [["Play Resurviv", GAME_URL], ["Player Leaderboard", `${GAME_URL}/stats/?type=rank&t=daily`], ["Discord", DISCORD_URL], ["Wiki Source", WIKI_REPO_URL]]],

@@ -1,5 +1,5 @@
 import type { BuildingEntry, BuildingVariant, Effect, Entry, ItemEntry, ItemMedia, LootData, ModeEntry, ObstacleEntry, SkinDetails } from "@resurviv-wiki/types";
-import { buildingsWith, find, flattenTier, groupBy, groupUrl, loadLoot, mapImage, modeKey, modes, obstaclesWithTier, RARITIES } from "../data.ts";
+import { buildingsWith, find, flattenTier, groupBy, groupUrl, loadLoot, mapImage, modeKey, modes, obstaclesWithTier, RARITIES, wiki } from "../data.ts";
 import { fold, gunDamage, gunInfobox, gunLinks, gunTabs } from "./gun.ts";
 import { effectPreview, mountEffectPreview } from "../effectPreview.ts";
 import { mountHolders } from "../holders.ts";
@@ -9,7 +9,7 @@ import { player } from "../sound.ts";
 import { sourceBox } from "../sources.ts";
 import { breadcrumbs, cell, cells, heldViewer, hexColor, image, infobox, infoRows, inline, mountHeld, mountPicker, navbox, percent, section, swatchHex, tierName, tiles, titleCase, wikiText } from "../ui.ts";
 
-const tierLink = (mode: string, tier: string) =>
+export const tierLink = (mode: string, tier: string) =>
     html`<a href="/loot/${mode}/${encodeURIComponent(tier)}/">${tierName(tier)}</a>`;
 
 const range = (min: number, max: number) => (min === max ? String(min) : `${min}–${max}`);
@@ -189,6 +189,7 @@ function buildingBody(entry: BuildingEntry, variant: BuildingVariant): Raw {
             <img src="/${v.src}" width="${v.w}" height="${v.h}" alt="${entry.name}: ${v.label}" /></a>`)}
     </div>`;
     const contents = contentsTable(variant);
+    const puzzles = wiki.puzzles.filter((p) => p.building === entry.id && p.codes.some((c) => c.modes.some((m) => variant.modes.includes(m))));
     return html`${infobox(entry, tabs, [{ title: "Details", rows: [["Type", entry.group], ...variant.info] }])}
         <p><b>${entry.name}</b> is a location in Resurviv${variant.views.some((v) => v.label === "Basement") ? " with an underground level" : ""}.
         ${variant.modes.length > 0 && `It appears in ${variant.modes.length} game ${variant.modes.length === 1 ? "mode" : "modes"}.`}</p>
@@ -196,6 +197,7 @@ function buildingBody(entry: BuildingEntry, variant: BuildingVariant): Raw {
             (v) => html`<figure><a href="/${v.src}" target="_blank"><img src="/${v.src}" width="${v.w}" height="${v.h}" alt="${entry.name}: ${v.label}" loading="lazy" /></a>
             <figcaption><b>${v.label}</b> ${viewCaption[v.label]}</figcaption></figure>`,
         )}</div>`)}
+        ${section("Codes", puzzles.length > 0 && html`<p>There is a secret door here. See how to open it: ${puzzles.map((p, i) => html`${i > 0 && ", "}<a href="/codes/#${p.id}">${p.name}</a>`)}.</p>`)}
         ${contents.value && section("What's inside", html`<p class="note">A range means the game picks at random each match.</p>${contents}`)}
         ${variant.modes.length > 0 && section("Where it spawns", spawnList(entry, variant))}`;
 }

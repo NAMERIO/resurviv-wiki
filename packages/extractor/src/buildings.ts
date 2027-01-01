@@ -5,7 +5,7 @@ import { MapDefs, MapObjectDefs } from "./game.ts";
 import { EMPTY_ARENAS } from "./privateModes.ts";
 import { buildingNames, splitVariant, titleCase, variantSuffixes } from "./names.ts";
 
-const PPU = 16;
+export const PPU = 16;
 const MAX_EDGE = 1100;
 
 type Weighted = string | Record<string, number> | undefined;
@@ -14,7 +14,7 @@ interface Vec {
     y: number;
 }
 
-function options(type: Weighted): string[] {
+export function options(type: Weighted): string[] {
     if (!type) return [];
     if (typeof type === "string") return [type];
     return Object.entries(type)
@@ -23,7 +23,7 @@ function options(type: Weighted): string[] {
         .map(([id]) => id);
 }
 
-const replacementsOf = (map: string): Record<string, string> =>
+export const replacementsOf = (map: string): Record<string, string> =>
     MapDefs[map].mapGen.spawnReplacements[0] ?? {};
 
 export function reachableTypes(map: string): Set<string> {
@@ -64,14 +64,14 @@ interface Patch extends Box {
     order: number;
 }
 
-interface Scene {
+export interface Scene {
     sprites: Placed[];
     patches: Patch[];
 }
 
 const oriToRad = (ori: number) => (ori % 4) * 0.5 * Math.PI;
 
-function rotate(v: Vec, ori: number): Vec {
+export function rotate(v: Vec, ori: number): Vec {
     switch (ori % 4) {
         case 1:
             return { x: -v.y, y: v.x };
@@ -86,7 +86,7 @@ function rotate(v: Vec, ori: number): Vec {
 const add = (a: Vec, b: Vec): Vec => ({ x: a.x + b.x, y: a.y + b.y });
 
 /** Mirrors the server's genAuto/genBuilding/genStructure and the client's sprite placement. */
-function place(
+export function place(
     scene: Scene,
     type: string,
     pos: Vec,
@@ -168,7 +168,7 @@ function place(
     }
 }
 
-async function render(
+export async function render(
     sprites: Placed[],
     patches: Patch[],
     box: Box,

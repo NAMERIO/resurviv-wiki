@@ -336,6 +336,32 @@ export interface MapImage {
     h: number;
 }
 
+export interface PuzzleCode {
+    /** What to use, in order. */
+    steps: string[];
+    /** Where each step is, as percentages of the picture. */
+    spots: [x: number, y: number][];
+    modes: string[];
+}
+
+export interface Puzzle {
+    id: string;
+    name: string;
+    /** The page of the building it is in. */
+    building: string;
+    about: string;
+    notes: string[];
+    image: MapImage;
+    codes: PuzzleCode[];
+    /** Seconds from the last press until the door opens. */
+    opensAfter: number;
+    /** Seconds allowed between two presses. */
+    timeLimit: number;
+    /** Loot tables behind the door, then other things there. */
+    tiers: string[];
+    inside: string[];
+}
+
 export interface WikiData {
     maps: Record<string, MapImage>;
     crates: SpinCrate[];
@@ -347,6 +373,7 @@ export interface WikiData {
     armor: ArmorData;
     aliases: Record<string, string>;
     meleeAnims: Record<string, MeleeAnim>;
+    puzzles: Puzzle[];
 }
 
 export interface Release {

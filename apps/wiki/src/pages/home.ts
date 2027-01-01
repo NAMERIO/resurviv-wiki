@@ -17,6 +17,7 @@ const cards = (): [string, string, string][] => [
     ["Crates", crates, "/img/obstacles/crate_01.webp"],
     ["Buildings", "/buildings/", "/img/buildings/house_red_01-roof.webp"],
     ["Loot Tables", "/loot/", diceIcon],
+    ["Codes and Puzzles", "/codes/", "/img/obstacles/control_panel_02b.webp"],
     ["Consumables", "/healing/", game("loot-medical-bandage.svg")],
     ["Perks", "/perks/", `/${find("endless_ammo")?.img ?? "img/game/star.svg"}`],
     ["Streak Perks", "/streaks/", `/${find("streak_invigorated")!.img}`],
