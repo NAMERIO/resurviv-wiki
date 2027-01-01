@@ -2,6 +2,7 @@ import { createCanvas } from "@napi-rs/canvas";
 import type { BuildingEntry, BuildingVariant, InfoRow } from "@resurviv-wiki/types";
 import { type Box, css, drawSprite, mergeBoxes, saveWebp, type Sprite, spriteBox } from "./draw.ts";
 import { MapDefs, MapObjectDefs } from "./game.ts";
+import { EMPTY_ARENAS } from "./privateModes.ts";
 import { buildingNames, splitVariant, titleCase, variantSuffixes } from "./names.ts";
 
 const PPU = 16;
@@ -45,7 +46,7 @@ export function reachableTypes(map: string): Set<string> {
         ...mapGen.randomSpawns.flatMap((r: any) => r.spawns),
         ...mapGen.customSpawnRules.placeSpawns,
         ...mapGen.customSpawnRules.locationSpawns.map((l: any) => l.type),
-        ...Object.values(mapGen.bridgeTypes),
+        ...(EMPTY_ARENAS.has(map) ? [] : Object.values(mapGen.bridgeTypes)),
         ...mapGen.map.rivers.lakes.map((l: any) => l.centerObj),
     ];
     for (const root of roots) if (root) visit(root, false);

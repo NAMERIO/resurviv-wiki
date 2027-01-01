@@ -2,7 +2,7 @@ import type { InfoRow, LootData, ModeEntry, ObstacleEntry } from "@resurviv-wiki
 import { copySprite, renderIcon } from "./draw.ts";
 import { imgPath, MapDefs, MapObjectDefs, spriteFile } from "./game.ts";
 import { localized, modeName, splitVariant, titleCase, variantSuffixes } from "./names.ts";
-import { extractPrivateModes } from "./privateModes.ts";
+import { extractPrivateModes, EMPTY_ARENAS } from "./privateModes.ts";
 import fs from "node:fs";
 
 const OBSTACLE_GROUPS: [RegExp, string][] = [
@@ -105,7 +105,7 @@ export function extractModes(): ModeEntry[] {
 
 export function extractLoot(): LootData {
     return Object.fromEntries(
-        Object.entries(MapDefs).map(([key, def]) => [
+        Object.entries(MapDefs).filter(([key]) => !EMPTY_ARENAS.has(key)).map(([key, def]) => [
             key,
             Object.fromEntries(
                 Object.entries<any[]>(def.lootTable).map(([tier, items]) => [

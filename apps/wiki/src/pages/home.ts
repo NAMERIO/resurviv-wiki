@@ -19,7 +19,7 @@ const cards = (): [string, string, string][] => [
     ["Loot Tables", "/loot/", diceIcon],
     ["Consumables", "/healing/", game("loot-medical-bandage.svg")],
     ["Perks", "/perks/", `/${find("endless_ammo")?.img ?? "img/game/star.svg"}`],
-    ["Streak Perks", "/streaks/", `/${find("streak_rapid_fire")!.img}`],
+    ["Streak Perks", "/streaks/", `/${find("streak_invigorated")!.img}`],
     ["Roles", "/roles/", "/img/items/outfitMedic.webp"],
     ["Obstacles", "/obstacles/", "/img/obstacles/bush_01.webp"],
     ["Shop", "/shop/", game("shop_icon.svg")],

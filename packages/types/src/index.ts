@@ -237,6 +237,7 @@ export interface ModeEntry extends EntryBase {
     cat: "modes";
     map?: string;
     about?: string[];
+    noLoot?: boolean;
     gear?: [label: string, items: string[]][];
     spawns: [id: string, amount: string][];
     randomSpawns: { choose: number; from: string[] }[];

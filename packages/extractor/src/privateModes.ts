@@ -2,9 +2,12 @@ import type { InfoRow, ModeEntry } from "@resurviv-wiki/types";
 import { copySprite } from "./draw.ts";
 import { privateLobby } from "./game.ts";
 
-const { defs, settings, mapName, gunGameWeapons, gunGameRespawn, firstTo, lobby } = privateLobby;
+const { defs, settings, mapName, gunGameWeapons, gunGameRespawn, firstTo, colorTiles, deadlyTrails, lobby } = privateLobby;
 
 export const PRIVATE_GROUP = "Private Lobby";
+
+/** Their maps inherit Normal's loot tables and bridges, but have neither. */
+export const EMPTY_ARENAS = new Set(["color_tiles", "deadly_trails"]);
 
 const NAMES: Record<string, string> = {
     hide_and_seek: "Prop Hunt",
@@ -13,7 +16,7 @@ const NAMES: Record<string, string> = {
 };
 
 const list = (values: readonly number[]) => `${values.slice(0, -1).join(", ")} or ${values.at(-1)}`;
-const secs = (n: number): string => (n >= 120 && n % 60 === 0 ? `${n / 60} minutes` : `${n} seconds`);
+const secs = (n: number): string => (n >= 120 && n % 60 === 0 ? `${n / 60} minutes` : `${n} ${n === 1 ? "second" : "seconds"}`);
 const percent = (n: number) => `${Math.round(n * 100)}%`;
 const faster = (multiplier: number) => `${percent(multiplier - 1)} faster`;
 
@@ -31,6 +34,8 @@ const dom = settings.DominationSettings;
 const bed = settings.BedWarSettings;
 const bomb = settings.PlantTheBombSettings;
 const zone = settings.ZoneDeathmatchSettings;
+const tiles = colorTiles.ColorTilesConfig;
+const trails = deadlyTrails.DeadlyTrailsConfig;
 // Written inline in the game server's GameModeManager.handlePlayerDeath.
 const OBJECTIVE_RESPAWN = 5;
 
@@ -40,11 +45,16 @@ const timed = (s: any): InfoRow[] => [
     ["Respawn", secs(OBJECTIVE_RESPAWN)],
 ];
 
+const roundPoints = (s: any): string =>
+    `The last player left wins the round and gets a point. Whoever has the most points after all the rounds wins, and a tie adds up to ${s.maxTiebreakRounds} more rounds.`;
+const roundRows: InfoRow[] = [["Players", `Up to ${lobby.freeForAll}`], ["Rounds", list(firstTo)], ["Loot", "None"]];
+
 const DETAILS: Record<string, Details> = {
     pvp: {
         about: [
             "Teams fight in rounds. The last team alive wins the round, and the first team to win enough rounds wins the match.",
             "The host picks the map, the number of teams and how many round wins are needed.",
+            "With more than one player per team, the host can also turn on Knocked. Players then get knocked down and can be revived instead of dying right away, but a team with everyone knocked is out.",
         ],
         rows: [["Number of teams", `2 to ${lobby.maxTeams}`], ["Round wins needed", list(firstTo)]],
     },
@@ -137,6 +147,24 @@ const DETAILS: Record<string, Details> = {
             ["Number of teams", `None, or 2 to ${lobby.maxZoneTeams}`],
         ],
     },
+    color_tiles: {
+        about: [
+            `Everyone stands on a floor of ${tiles.gridSize ** 2} colored tiles. The game calls a color, and when the time runs out every other tile drops. Anyone not on the right color is out.`,
+            `You get ${secs(tiles.callTime)} for the first color and less each time, down to ${secs(tiles.minCallTime)}. There are also fewer and fewer safe tiles, from ${colorTiles.getColorTilesSafeTileCount(1)} down to ${tiles.minSafeTiles}.`,
+            `Punches do no damage, but push other players away. Hold the attack for up to ${secs(colorTiles.ChargedPunchConfig.chargeTime)} to push them further.`,
+            roundPoints(tiles),
+        ],
+        rows: [...roundRows, ["Colors", colorTiles.ColorTilesColors.map((c: any) => c.name).join(", ")]],
+    },
+    deadly_trails: {
+        about: [
+            "Everyone rides a motorcycle that leaves a colored trail behind it. Touch any trail, even your own, and you crash and are out. You cannot stop or get off.",
+            `Each part of a trail disappears after ${trails.trailLifetime} seconds.`,
+            `After ${secs(trails.openTime)} the zone starts to shrink, until there is nothing left of it. Stay outside it for ${secs(trails.outsideTime)} and you crash.`,
+            roundPoints(trails),
+        ],
+        rows: [...roundRows, ["Zone starts shrinking", `After ${secs(trails.openTime)}`]],
+    },
     bot_duel_easy: {
         about: ["Fight a bot one on one to practice. Rounds keep going until you leave."],
         rows: [["Difficulty", "Cluck Cluck, Regular, Sweat or Final Boss"]],
@@ -166,6 +194,7 @@ export function extractPrivateModes(maps: ModeEntry[]): ModeEntry[] {
                 info: [{ title: "Match", rows }],
                 ...(map && { map }),
                 about: details.about,
+                ...(EMPTY_ARENAS.has(id) && { noLoot: true }),
                 ...(details.gear && { gear: details.gear }),
                 spawns: own?.spawns ?? [],
                 randomSpawns: own?.randomSpawns ?? [],

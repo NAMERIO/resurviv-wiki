@@ -20,7 +20,7 @@ export const CATEGORIES: { id: Category; name: string; blurb: string; icon: stri
     { id: "gear", name: "Gear", blurb: "Helmets, vests, packs and scopes", icon: "helmet03" },
     { id: "ammo", name: "Ammo", blurb: "Every ammunition type", icon: "762mm" },
     { id: "perks", name: "Perks", blurb: "What each perk does", icon: "leadership" },
-    { id: "streaks", name: "Streak Perks", blurb: "Pick one in your loadout and deal damage to charge it, then activate it. They do not work in battle royale modes or Gun Game", icon: "streak_rapid_fire" },
+    { id: "streaks", name: "Streak Perks", blurb: "Pick one in your loadout and deal damage to charge it, then activate it. They do not work in battle royale modes or Gun Game", icon: "streak_invigorated" },
     { id: "roles", name: "Roles", blurb: "Special roles and their loadouts", icon: "medic" },
     { id: "obstacles", name: "Obstacles", blurb: "Crates, trees, furniture and drops", icon: "crate_01" },
     { id: "emotes", name: "Emotes", blurb: "The full emote collection", icon: "emote_happyface" },
@@ -109,7 +109,7 @@ export const cosmeticUrl = ({ cat, group }: CosmeticKind) =>
 export const cosmeticEntries = ({ cat, group }: CosmeticKind) =>
     inCategory(cat).filter((e) => !group || e.group === group);
 
-export const lootModes = () => modes().filter((m) => m.map === modeKey(m));
+export const lootModes = () => modes().filter((m) => m.map === modeKey(m) && !m.noLoot);
 
 export function buildingsWith(ids: Set<string>): BuildingEntry[] {
     return inCategory<BuildingEntry>("buildings").filter((b) =>

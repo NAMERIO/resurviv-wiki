@@ -285,6 +285,7 @@ function privateIntro(entry: ModeEntry): Raw {
     const map = entry.map ? find(`mode-${entry.map}`) : undefined;
     return html`<p><b>${entry.name}</b> is a <a href="${groupUrl("modes", entry.group)}">private lobby</a> mode. It is not in the public game modes, so create a private lobby to play it.
         ${!map ? "The host picks the map."
+        : entry.noLoot ? "It has its own arena, with no loot."
         : map === entry ? html`See its <a href="/loot/${entry.map!}/">loot tables</a>.`
         : html`It is played on the ${inline(map)} map.`}</p>`;
 }
@@ -293,7 +294,9 @@ function mapPicture(entry: ModeEntry): Raw | false {
     const map = entry.map && mapImage(entry.map);
     return !!map && html`<div class="layouts"><figure><a href="/${map.src}" target="_blank">
         <img src="/${map.src}" width="${map.w}" height="${map.h}" alt="Map of ${entry.name}" loading="lazy" /></a>
-        <figcaption><b>Example map</b> Made by the game's own map generator. On most maps, rivers and buildings move around each match. Open the image to see it full size.</figcaption></figure></div>`;
+        ${entry.noLoot
+            ? html`<figcaption><b>Arena</b> Seen from above. Open the image to see it full size.</figcaption>`
+            : html`<figcaption><b>Example map</b> Made by the game's own map generator. On most maps, rivers and buildings move around each match. Open the image to see it full size.</figcaption>`}</figure></div>`;
 }
 
 function mode(entry: ModeEntry): Raw {

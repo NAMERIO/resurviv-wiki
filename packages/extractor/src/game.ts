@@ -38,6 +38,8 @@ export const privateLobby = {
     gunGameWeapons: [...gunGame.GunGameWeapons] as string[],
     gunGameRespawn: gunGame.GunGameRespawnSeconds as number,
     firstTo: (await load("shared/deathmatch/rounds.ts")).DeathmatchFirstToOptions as number[],
+    colorTiles: (await load("shared/deathmatch/colorTiles.ts")) as Defs,
+    deadlyTrails: (await load("shared/deathmatch/deadlyTrails.ts")) as Defs,
     lobby: {
         freeForAll: lobby.FreeForAllLobbyCapacity as number,
         maxTeams: lobby.MaxDeathmatchTeamCount as number,
