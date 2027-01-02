@@ -5,6 +5,7 @@ import { category, groupPage, mountCategory } from "./pages/category.ts";
 import { entryPage, mountEntry } from "./pages/entry.ts";
 import { changelog, howToPlay, pass } from "./pages/guides.ts";
 import { codes } from "./pages/codes.ts";
+import { compare, mountCompare } from "./pages/compare.ts";
 import { home, mountHome } from "./pages/home.ts";
 import { lootPage } from "./pages/loot.ts";
 import { bundles, mountBundles, spinCrates } from "./pages/shop.ts";
@@ -94,6 +95,8 @@ async function resolve(parts: string[], query: URLSearchParams): Promise<Page | 
             return second ? undefined : { title: "How to Play", body: howToPlay(), description: "The basics and default controls of ReSurviv." };
         case "codes":
             return second ? undefined : { title: "Codes and Puzzles", body: await codes(), image: wiki.puzzles[0].image.src, description: "Every bunker code and door puzzle in ReSurviv, with pictures: the Eye Bunker, Chrysanthemum Bunker, Saloon and Club." };
+        case "compare":
+            return second ? undefined : { title: "Compare Guns", body: compare(query), mount: mountCompare, image: find("ak47")?.img, description: "Compare any two guns in ReSurviv side by side: damage, DPS, time to kill, reload, range and spread." };
         case "changelog":
             return second ? undefined : { title: "Changelog", body: await changelog(), description: "What changed in each version of ReSurviv." };
         case "pass": {
@@ -181,7 +184,7 @@ export async function resolvePage(path: string, query = new URLSearchParams()): 
 export async function allPaths(): Promise<string[]> {
     const loot = await loadLoot();
     const paths = [
-        "/", "/how-to-play/", "/codes/", "/changelog/", "/search/", "/random/", "/pass/", "/shop/", "/gp/", "/vault/", "/market/", "/crates/", "/bundles/", "/loot/",
+        "/", "/how-to-play/", "/codes/", "/compare/", "/changelog/", "/search/", "/random/", "/pass/", "/shop/", "/gp/", "/vault/", "/market/", "/crates/", "/bundles/", "/loot/",
         ...wiki.passes.map((p) => `/pass/${p.season}/`),
         ...wiki.crates.map((c) => `/crates/${c.id}/`),
         ...wiki.bundles.map((b) => `/bundles/${b.id}/`),

@@ -5,8 +5,8 @@ import { html, Raw } from "../html.ts";
 import { player } from "../sound.ts";
 import { cell, cells, heldViewer, href, image, section, swatchHex, titleCase } from "../ui.ts";
 
-const num = (n: number, digits = 2) => String(Number(n.toFixed(digits)));
-const secs = (n: number) => `${num(n, 3)}s`;
+export const num = (n: number, digits = 2) => String(Number(n.toFixed(digits)));
+export const secs = (n: number) => `${num(n, 3)}s`;
 const pair = ([normal, extended]: [number, number]) => `${num(normal)} (${num(extended)})`;
 const yes = (value: boolean) => (value ? "Yes" : "No");
 
@@ -18,7 +18,7 @@ function shotTime(g: GunDetails, n: number) {
     return pulls * cycle(g) + ((n - 1) % perPull(g)) * (g.burst?.delay ?? 0);
 }
 
-function stats(g: GunDetails) {
+export function stats(g: GunDetails) {
     const { damage, obstacleDamage } = g.bullet;
     const shot = damage * g.bulletCount;
     const obstacle = shot * obstacleDamage;
@@ -46,7 +46,7 @@ function stats(g: GunDetails) {
     };
 }
 
-const HINTS = {
+export const HINTS = {
     magazine: "Rounds in the magazine. In brackets: with the Firepower perk",
     reload: "Rounds loaded by one reload. In brackets: with the Firepower perk",
     bullets: "Bullets fired by each shot",
@@ -67,6 +67,8 @@ const HINTS = {
 };
 
 const color = (tint: number | undefined) => (tint === undefined ? "N/A" : swatchHex(tint));
+
+export const compareUrl = (a: string, b?: string) => `/compare/?a=${encodeURIComponent(a)}${b ? `&b=${encodeURIComponent(b)}` : ""}`;
 
 export const fold = (title: string, body: Raw | Raw[], hint = "", open = false) =>
     html`<details class="fold" ${open && html`open`}><summary>${hint ? html`<abbr title="${hint}">${title}</abbr>` : title}</summary>${body}</details>`;
@@ -159,25 +161,31 @@ function armorTable(corner: string, value: (vest: number, helmet: number) => str
     </table></div>`;
 }
 
+const bodyDamage = (g: GunDetails, vest: number, helmet: number) =>
+    g.bullet.damage * (1 - vest) * (1 - helmet * wiki.armor.helmetBodyShare);
+
+export function timeToKill(g: GunDetails, vest: number, helmet: number) {
+    // Rounded so that e.g. 100 / 10.000000000000002 does not count as one shot less or more.
+    const shots = Math.ceil(Number((wiki.armor.health / (bodyDamage(g, vest, helmet) * g.bulletCount)).toFixed(6)));
+    return { ms: num(shotTime(g, shots) * 1000, 0), reloads: !g.ammoInfinite && shots > g.clip[0] };
+}
+
 export function gunDamage(g: GunDetails): (Raw | false)[] {
     const { damage } = g.bullet;
     if (!damage) return [];
-    const { health, helmetBodyShare } = wiki.armor;
-    const body = (vest: number, helmet: number) => damage * (1 - vest) * (1 - helmet * helmetBodyShare);
+    const { health } = wiki.armor;
     const head = (helmet: number) => damage * g.headshotMult * (1 - helmet);
     let reloads = false;
     const kill = (vest: number, helmet: number) => {
-        // Rounded so that e.g. 100 / 10.000000000000002 does not count as one shot less or more.
-        const shots = Math.ceil(Number((health / (body(vest, helmet) * g.bulletCount)).toFixed(6)));
-        const reload = !g.ammoInfinite && shots > g.clip[0];
-        reloads ||= reload;
-        return `${num(shotTime(g, shots) * 1000, 0)}${reload ? "*" : ""}`;
+        const time = timeToKill(g, vest, helmet);
+        reloads ||= time.reloads;
+        return `${time.ms}${time.reloads ? "*" : ""}`;
     };
     const pellets = g.bulletCount > 1;
     const times = armorTable(pellets ? `${num(damage)} × ${g.bulletCount} damage` : `${num(damage)} damage`, kill);
     return [
         section("Damage", html`${pellets && html`<p>Each shot fires ${g.bulletCount} bullets. These tables show one of them.</p>`}
-            <h3>Body Shots</h3>${armorTable(`${num(damage)} damage`, (vest, helmet) => num(body(vest, helmet), 3))}
+            <h3>Body Shots</h3>${armorTable(`${num(damage)} damage`, (vest, helmet) => num(bodyDamage(g, vest, helmet), 3))}
             <h3>Head Shots</h3>${armorTable(`${num(damage * g.headshotMult)} damage`, (_, helmet) => num(head(helmet), 3))}`),
         section("Time to Kill (ms)", html`${times}<p class="note"><i>From the first shot to the last at close range, against ${health} health.${pellets && " Every bullet hits."}
             Headshots are not included.${reloads && " * Needs more than one magazine; the reload is not included."}</i></p>`),

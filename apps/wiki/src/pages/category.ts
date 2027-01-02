@@ -1,18 +1,15 @@
 import type { Category, Entry } from "@resurviv-wiki/types";
 import { CATEGORIES, COSMETICS, cosmeticEntries, cosmeticUrl, groupBy, inCategory, PRIVATE_LOBBY, RARITIES, wiki } from "../data.ts";
 import { html, Raw } from "../html.ts";
-import { crumbs, inline, tiles } from "../ui.ts";
+import { crumbs, infoStat, inline, tiles } from "../ui.ts";
 
 const COLUMNS = ["Damage", "Max damage per second", "Magazine", "Fire delay", "Reload time", "Spread (still)", "Range"];
 
-const stat = (entry: Entry, label: string) =>
-    entry.info.flatMap((g) => g.rows).find(([name]) => name === label)?.[1] ?? "";
-
 function gunTable(guns: Entry[]): Raw {
-    return html`<section><h2>Compare guns</h2><p class="note">Select a column to sort by it.</p>
+    return html`<section><h2>Compare guns</h2><p class="note">Select a column to sort by it, or <a href="/compare/">compare two guns side by side</a>.</p>
         <div class="scroll"><table class="sortable">
         <thead><tr><th><button type="button">Gun</button></th>${COLUMNS.map((c) => html`<th class="num"><button type="button">${c}</button></th>`)}</tr></thead>
-        <tbody>${guns.map((g) => html`<tr><td>${inline(g)}</td>${COLUMNS.map((c) => html`<td class="num">${stat(g, c)}</td>`)}</tr>`)}</tbody>
+        <tbody>${guns.map((g) => html`<tr><td>${inline(g)}</td>${COLUMNS.map((c) => html`<td class="num">${infoStat(g, c)}</td>`)}</tr>`)}</tbody>
         </table></div></section>`;
 }
 
@@ -71,6 +68,7 @@ export function category(cat: Category): Raw {
             <label>Filter <input type="search" data-filter placeholder="Type a name" /></label>
             ${rarities.length > 1 && html`<label>Rarity <select data-rarity><option value="">Any</option>
                 ${rarities.map((r) => html`<option value="${r}">${RARITIES[r]}</option>`)}</select></label>`}
+            ${cat === "guns" && html`<a href="/compare/">Compare two guns</a>`}
             ${cat === "modes" && html`<a href="/loot/">Loot tables</a>`}
         </div>
         <div data-results>${grouped(entries)}</div>

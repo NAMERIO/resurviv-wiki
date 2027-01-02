@@ -1,6 +1,6 @@
 import type { BuildingEntry, BuildingVariant, Effect, Entry, ItemEntry, ItemMedia, LootData, ModeEntry, ObstacleEntry, SkinDetails } from "@resurviv-wiki/types";
 import { buildingsWith, find, flattenTier, groupBy, groupUrl, loadLoot, mapImage, modeKey, modes, obstaclesWithTier, RARITIES, wiki } from "../data.ts";
-import { fold, gunDamage, gunInfobox, gunLinks, gunTabs } from "./gun.ts";
+import { compareUrl, fold, gunDamage, gunInfobox, gunLinks, gunTabs } from "./gun.ts";
 import { effectPreview, mountEffectPreview } from "../effectPreview.ts";
 import { mountHolders } from "../holders.ts";
 import { html, Raw } from "../html.ts";
@@ -99,6 +99,7 @@ function item(entry: ItemEntry): Raw {
     const box = skin ? skinInfobox(entry, skin) : gun ? gunInfobox(entry, gun) : infobox(entry, html`${entry.effect ? effectViewer(entry, entry.effect) : picture(entry)}${entry.held && heldViewer(entry, entry.held)}${entry.equipped && equippedViewer(entry, entry.equipped)}`, entry.info, !!entry.media && mediaBox(entry, entry.media));
     return frame(entry, box, [
         intro,
+        !!gun && html`<p><a href="${compareUrl(entry.id)}">Compare it with another gun</a></p>`,
         entry.cat === "streaks" && html`<p>Pick it in your loadout, then deal damage to charge it. When it is ready, activate it by clicking its icon, or with a key you set in the game's settings. See all <a href="/streaks/">streak perks</a>.</p>`,
         section("How to get it", entry.sources && html`<ul>${entry.sources.map((s) => html`<li>${s.url ? html`<a href="${s.url}">${s.text}</a>` : s.text}</li>`)}</ul>`),
         section(gun ? "Skins" : "Related", entry.related && tiles(entry.related.map(find).filter((e) => e !== undefined))),

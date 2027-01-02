@@ -23,6 +23,7 @@ const cards = (): [string, string, string][] => [
     ["Streak Perks", "/streaks/", `/${find("streak_invigorated")!.img}`],
     ["Roles", "/roles/", "/img/items/outfitMedic.webp"],
     ["Obstacles", "/obstacles/", "/img/obstacles/bush_01.webp"],
+    ["Compare Guns", "/compare/", game("loot-weapon-ak.svg")],
     ["Shop", "/shop/", game("shop_icon.svg")],
     ["Spin Crates", "/crates/", `/${wiki.crates[0].img}`],
     ["Bundles", "/bundles/", "/img/site/bundle.webp"],

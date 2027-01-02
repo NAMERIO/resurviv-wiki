@@ -87,7 +87,7 @@ async function route() {
     const page = await resolvePage(pathname, new URLSearchParams(query));
     if (current !== navigation) return;
 
-    const isBuilt = main.dataset.built !== undefined && samePage(main.dataset.built, pathname) && !new URLSearchParams(query).has("q");
+    const isBuilt = main.dataset.built !== undefined && samePage(main.dataset.built, pathname) && !["q", "a", "b"].some((name) => new URLSearchParams(query).has(name));
     delete main.dataset.built;
     stopSound();
     if (page.address && page.address !== pathname + query) history.replaceState(history.state, "", page.address);

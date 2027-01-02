@@ -4,6 +4,9 @@ import { html, Raw } from "./html.ts";
 
 export const href = (entry: Entry) => `/${entry.cat}/${encodeURIComponent(entry.id)}/`;
 
+export const infoStat = (entry: Entry, label: string) =>
+    entry.info.flatMap((g) => g.rows).find(([name]) => name === label)?.[1] ?? "";
+
 export const percent = (p: number) => {
     const value = p * 100;
     if (value > 0 && value < 0.01) return "<0.01%";
